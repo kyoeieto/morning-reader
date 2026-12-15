@@ -1,8 +1,8 @@
 /* =========================================================
    sw.js — Service Worker（PWA・オフライン対応）
-   Network-First 戦略：オンライン時は最新版を取得し、オフライン時はキャッシュを表示
+   Network-First 戦略：同一オリジンのアプリ本体のみキャッシュ
    ========================================================= */
-const CACHE_NAME = "morning-reader-v0.3";
+const CACHE_NAME = "morning-reader-v0.4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const ASSETS = [
   "./js/storage.js",
   "./js/parser.js",
   "./js/highlights.js",
+  "./js/cloud.js",
   "./js/app.js",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
@@ -34,6 +35,9 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
     fetch(event.request)
       .then((res) => {

@@ -138,6 +138,14 @@ Webアプリをスマホのホーム画面に追加し、アプリのように�
       }
     },
 
+    clear() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.warn("Storage clear failed:", err);
+      }
+    },
+
     // 次のステップ（JSONバックアップ・端末間移行）用の土台
     exportJson(state) {
       return JSON.stringify(

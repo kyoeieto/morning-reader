@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.3</span>
+        <span class="brand-badge">v0.4</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -30,6 +30,7 @@
       </nav>
 
       <div class="topbar-actions">
+        <button class="icon-btn" id="btnOpenCloud" title="クラウド同期・ログイン"><span class="sync-dot"></span> <span id="cloudBtnLabel">同期</span></button>
         <button class="icon-btn" id="btnOpenBackup" title="JSONバックアップ・端末間移行">💾 データ</button>
         <button class="icon-btn" id="btnToggleTheme" title="テーマ切替（セピア / ライト / ダーク）">🎨 セピア</button>
       </div>
@@ -190,6 +191,60 @@
     <button id="btnSelectionNote">📝 用語メモへ保存</button>
   </div>
 
+  <!-- クラウド同期・ログインモーダル -->
+  <div class="modal-backdrop" id="cloudModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-labelledby="cloudModalTitle">
+      <div class="modal-header">
+        <h3 id="cloudModalTitle">☁️ クラウド同期（全端末リアルタイム連携）</h3>
+        <button class="icon-btn" id="btnCloseCloud">✕</button>
+      </div>
+
+      <div id="cloudLoggedOutView">
+        <p class="modal-note" style="margin-bottom: 10px;">
+          同じメールアドレスとパスワードでログインすると、iPhone / Android / Mac / Windows すべての記事・ハイライト・用語メモ・Todo が自動で同期されます。
+        </p>
+        <div class="modal-section">
+          <div class="form-row">
+            <label class="form-label" for="authEmail">メールアドレス</label>
+            <input class="input" id="authEmail" type="email" autocomplete="email" placeholder="example@gmail.com" />
+          </div>
+          <div class="form-row">
+            <label class="form-label" for="authPassword">パスワード（6文字以上）</label>
+            <input class="input" id="authPassword" type="password" autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <div class="auth-msg" id="authMessage"></div>
+          <div class="form-row-inline">
+            <button class="icon-btn primary" id="btnSignIn">ログイン</button>
+            <button class="icon-btn" id="btnSignUp">初回アカウント作成</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="cloudLoggedInView" style="display: none;">
+        <div class="modal-section">
+          <div class="modal-section-title">ログイン中</div>
+          <div id="cloudUserEmail" style="font-size: 14px; font-weight: 700;"></div>
+          <div id="cloudSyncStatus" class="modal-note">同期準備完了</div>
+          <div class="form-row-inline" style="margin-top: 6px;">
+            <button class="icon-btn primary" id="btnSyncPull">🔄 今すぐ最新を取得</button>
+            <button class="icon-btn" id="btnSyncPush">📤 この端末のデータを反映</button>
+          </div>
+        </div>
+
+        <div class="modal-section" style="margin-top: 10px;">
+          <div class="modal-section-title">ログアウト（会社・共有PC向け設定）</div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="chkClearOnSignOut" />
+            <span>ログアウト時にこのブラウザ内の記事・メモも消去する</span>
+          </label>
+          <div>
+            <button class="icon-btn" id="btnSignOut" style="color: var(--danger); border-color: var(--danger);">ログアウト</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- バックアップ・データ移行モーダル -->
   <div class="modal-backdrop" id="backupModal" aria-hidden="true">
     <div class="modal-dialog" role="dialog" aria-labelledby="backupModalTitle">
@@ -228,9 +283,11 @@
   <div class="toast" id="toast"></div>
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="js/storage.js"></script>
   <script defer src="js/parser.js"></script>
   <script defer src="js/highlights.js"></script>
+  <script defer src="js/cloud.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

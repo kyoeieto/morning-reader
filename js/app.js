@@ -2,7 +2,7 @@
    js/app.js — アプリ本体のUI制御・自動再ページング・各種操作
    ========================================================= */
 (function (global) {
-  const { Storage, Parser, Highlights } = global.MorningReader;
+  const { Storage, Parser, Highlights, Cloud } = global.MorningReader;
 
   // 折りたたみスマホ展開時(約650〜750px)でも自然に2カラムになるしきい値
   const TWO_COL_BREAKPOINT = 640;
@@ -58,6 +58,23 @@
     todoDue: document.getElementById("todoDue"),
     btnAddTodo: document.getElementById("btnAddTodo"),
     todoList: document.getElementById("todoList"),
+    btnOpenCloud: document.getElementById("btnOpenCloud"),
+    cloudBtnLabel: document.getElementById("cloudBtnLabel"),
+    cloudModal: document.getElementById("cloudModal"),
+    btnCloseCloud: document.getElementById("btnCloseCloud"),
+    cloudLoggedOutView: document.getElementById("cloudLoggedOutView"),
+    cloudLoggedInView: document.getElementById("cloudLoggedInView"),
+    authEmail: document.getElementById("authEmail"),
+    authPassword: document.getElementById("authPassword"),
+    authMessage: document.getElementById("authMessage"),
+    btnSignIn: document.getElementById("btnSignIn"),
+    btnSignUp: document.getElementById("btnSignUp"),
+    cloudUserEmail: document.getElementById("cloudUserEmail"),
+    cloudSyncStatus: document.getElementById("cloudSyncStatus"),
+    btnSyncPull: document.getElementById("btnSyncPull"),
+    btnSyncPush: document.getElementById("btnSyncPush"),
+    chkClearOnSignOut: document.getElementById("chkClearOnSignOut"),
+    btnSignOut: document.getElementById("btnSignOut"),
     btnOpenBackup: document.getElementById("btnOpenBackup"),
     btnCloseBackup: document.getElementById("btnCloseBackup"),
     backupModal: document.getElementById("backupModal"),
@@ -204,8 +221,11 @@
 
     const article = getCurrentArticle();
     if (article) {
-      article.progress = totalPages > 1 ? currentPage / (totalPages - 1) : 0;
+      const nextProgress = totalPages > 1 ? currentPage / (totalPages - 1) : 0;
+      const changed = Math.abs((article.progress || 0) - nextProgress) > 0.001;
+      article.progress = nextProgress;
       Storage.save(state);
+      if (changed) syncProgressDebounced(article);
     }
 
     updatePaginationUI();
@@ -258,6 +278,7 @@
           state.currentArticleId = state.articles[0]?.id || null;
         }
         Storage.save(state);
+        Cloud.deleteArticle(id);
         renderArticleList();
         renderCurrentArticle();
         showToast("記事を削除しました");
@@ -296,8 +317,10 @@
 
     els.notesGrid.querySelectorAll("[data-delete-note]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.notes = state.notes.filter((n) => n.id !== btn.dataset.deleteNote);
+        const id = btn.dataset.deleteNote;
+        state.notes = state.notes.filter((n) => n.id !== id);
         Storage.save(state);
+        Cloud.deleteNote(id);
         renderNotes();
         showToast("用語・メモを削除しました");
       });
@@ -335,6 +358,7 @@
         if (item) {
           item.done = cb.checked;
           Storage.save(state);
+          Cloud.upsertTodo(item);
           renderTodos();
         }
       });
@@ -342,8 +366,10 @@
 
     els.todoList.querySelectorAll("[data-delete-todo]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        state.todos = state.todos.filter((t) => t.id !== btn.dataset.deleteTodo);
+        const id = btn.dataset.deleteTodo;
+        state.todos = state.todos.filter((t) => t.id !== id);
         Storage.save(state);
+        Cloud.deleteTodo(id);
         renderTodos();
       });
     });
@@ -363,6 +389,7 @@
 
     if (Highlights.remove(article, phrase)) {
       Storage.save(state);
+      Cloud.upsertArticle(article);
       renderCurrentArticle(totalPages > 1 ? currentPage / (totalPages - 1) : 0);
       showToast("ハイライトを解除しました");
     }
@@ -400,6 +427,7 @@
     if (!article || !selectedTextCache) return;
     if (Highlights.add(article, selectedTextCache)) {
       Storage.save(state);
+      Cloud.upsertArticle(article);
       renderCurrentArticle(totalPages > 1 ? currentPage / (totalPages - 1) : 0);
       showToast("ハイライトを保存しました");
     }
@@ -413,15 +441,17 @@
     if (!selectedTextCache) return;
     const meaning = prompt(`「${selectedTextCache}」の意味・メモを入力（空欄でもOK）:`) ?? "";
     const isEnglish = /^[A-Za-z0-9\s'".,!?\-]+$/.test(selectedTextCache);
-    state.notes.unshift({
+    const newNote = {
       id: "note-" + Date.now(),
       term: selectedTextCache,
       category: isEnglish ? "英語フレーズ" : "AI用語",
       meaning: meaning.trim(),
       sourceTitle: article ? article.title.slice(0, 24) : "",
       createdAt: new Date().toISOString().slice(0, 10)
-    });
+    };
+    state.notes.unshift(newNote);
     Storage.save(state);
+    Cloud.upsertNote(newNote);
     renderNotes();
     window.getSelection()?.removeAllRanges();
     els.selectionPopover.classList.remove("visible");
@@ -446,6 +476,7 @@
     const idx = THEME_ORDER.indexOf(state.settings.theme);
     state.settings.theme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
     Storage.save(state);
+    syncSettingsDebounced();
     applySettings();
   });
 
@@ -463,6 +494,7 @@
     btn.addEventListener("click", () => {
       state.settings.layoutMode = btn.dataset.layout;
       Storage.save(state);
+      syncSettingsDebounced();
       applySettings();
       recalculatePagination();
     });
@@ -471,6 +503,7 @@
   els.btnFontDown.addEventListener("click", () => {
     state.settings.fontSize = Math.max(13, state.settings.fontSize - 1);
     Storage.save(state);
+    syncSettingsDebounced();
     applySettings();
     recalculatePagination();
   });
@@ -478,6 +511,7 @@
   els.btnFontUp.addEventListener("click", () => {
     state.settings.fontSize = Math.min(24, state.settings.fontSize + 1);
     Storage.save(state);
+    syncSettingsDebounced();
     applySettings();
     recalculatePagination();
   });
@@ -485,6 +519,7 @@
   els.btnFontFamily.addEventListener("click", () => {
     state.settings.serif = !state.settings.serif;
     Storage.save(state);
+    syncSettingsDebounced();
     applySettings();
     recalculatePagination();
   });
@@ -553,6 +588,7 @@
     state.articles.unshift(newArticle);
     state.currentArticleId = newArticle.id;
     Storage.save(state);
+    Cloud.upsertArticle(newArticle);
 
     els.importTitle.value = "";
     els.importMarkdown.value = "";
@@ -580,15 +616,17 @@
       showToast("用語またはフレーズを入力してください");
       return;
     }
-    state.notes.unshift({
+    const newNote = {
       id: "note-" + Date.now(),
       term,
       category: els.noteCategory.value,
       meaning: els.noteMeaning.value.trim(),
       sourceTitle: "手動追加",
       createdAt: new Date().toISOString().slice(0, 10)
-    });
+    };
+    state.notes.unshift(newNote);
     Storage.save(state);
+    Cloud.upsertNote(newNote);
     els.noteTerm.value = "";
     els.noteMeaning.value = "";
     renderNotes();
@@ -610,13 +648,15 @@
       showToast("Todoの内容を入力してください");
       return;
     }
-    state.todos.unshift({
+    const newTodo = {
       id: "todo-" + Date.now(),
       title,
       due: els.todoDue.value || "",
       done: false
-    });
+    };
+    state.todos.unshift(newTodo);
     Storage.save(state);
+    Cloud.upsertTodo(newTodo);
     els.todoTitle.value = "";
     els.todoDue.value = "";
     renderTodos();
@@ -644,6 +684,9 @@
       if (!confirm("現在の記事・メモ・Todoを、読み込んだバックアップデータで置き換えますか？")) return;
       state = nextState;
       Storage.save(state);
+      if (Cloud.getUser()) {
+        Cloud.pushAll(state).catch((err) => console.warn("Cloud push after import failed:", err));
+      }
       applySettings();
       renderArticleList();
       renderNotes();
@@ -706,6 +749,227 @@
       return;
     }
     applyImportedState(text);
+  });
+
+  /* ----- クラウド同期（Supabase）UI & 自動同期ロジック ----- */
+  let progressSyncTimer = null;
+  function syncProgressDebounced(article) {
+    if (!Cloud.getUser() || !article) return;
+    clearTimeout(progressSyncTimer);
+    progressSyncTimer = setTimeout(() => {
+      Cloud.upsertArticle(article);
+    }, 800);
+  }
+
+  let settingsSyncTimer = null;
+  function syncSettingsDebounced() {
+    if (!Cloud.getUser()) return;
+    clearTimeout(settingsSyncTimer);
+    settingsSyncTimer = setTimeout(() => {
+      Cloud.upsertSettings(state.settings);
+    }, 500);
+  }
+
+  function showAuthMessage(text) {
+    if (!text) {
+      els.authMessage.textContent = "";
+      els.authMessage.classList.remove("visible");
+      return;
+    }
+    els.authMessage.textContent = text;
+    els.authMessage.classList.add("visible");
+  }
+
+  function updateCloudUI({ status, user, lastSyncedAt }) {
+    const signedIn = status === "signed_in" && Boolean(user);
+    els.btnOpenCloud.classList.toggle("synced", signedIn);
+    els.cloudBtnLabel.textContent = signedIn ? "同期中" : (status === "offline" ? "オフライン" : "同期");
+    els.cloudLoggedOutView.style.display = signedIn ? "none" : "block";
+    els.cloudLoggedInView.style.display = signedIn ? "block" : "none";
+
+    if (signedIn) {
+      els.cloudUserEmail.textContent = user.email || "";
+      els.cloudSyncStatus.textContent = lastSyncedAt
+        ? `最終同期：${lastSyncedAt.toLocaleTimeString("ja-JP")}`
+        : "接続中…";
+    }
+  }
+
+  let isSyncing = false;
+  let lastPullTimestamp = 0;
+
+  async function syncFromCloud({ silent = false } = {}) {
+    if (!Cloud.getUser() || isSyncing) return;
+    isSyncing = true;
+    try {
+      const remote = await Cloud.pullAll();
+      if (!remote) return;
+
+      const remoteEmpty =
+        remote.articles.length === 0 &&
+        remote.notes.length === 0 &&
+        remote.todos.length === 0;
+
+      if (remoteEmpty) {
+        // 初回ログイン時：この端末のデータをそのままクラウドへ初期アップロード
+        await Cloud.pushAll(state);
+        if (!silent) showToast("この端末のデータをクラウドへ初回同期しました");
+      } else {
+        // ローカルにしかない独自記事（sample-1除く）を消さずにクラウドへマージ
+        const remoteIds = new Set(remote.articles.map((a) => a.id));
+        const localOnlyArticles = state.articles.filter(
+          (a) => a.id !== "sample-1" && !remoteIds.has(a.id)
+        );
+        for (const extra of localOnlyArticles) {
+          await Cloud.upsertArticle(extra);
+        }
+
+        const mergedArticles = [...localOnlyArticles, ...remote.articles];
+        const prevArticleId = state.currentArticleId;
+        state.articles = mergedArticles;
+        state.notes = remote.notes;
+        state.todos = remote.todos;
+        if (remote.settings) {
+          state.settings = { ...state.settings, ...remote.settings };
+        }
+        state.currentArticleId = mergedArticles.some((a) => a.id === prevArticleId)
+          ? prevArticleId
+          : (mergedArticles[0]?.id || null);
+
+        Storage.save(state);
+        applySettings();
+        renderArticleList();
+        renderNotes();
+        renderTodos();
+        renderCurrentArticle();
+        if (!silent) showToast("クラウドから最新データを同期しました");
+      }
+
+      lastPullTimestamp = Date.now();
+      updateCloudUI({
+        status: "signed_in",
+        user: Cloud.getUser(),
+        lastSyncedAt: Cloud.getLastSyncedAt()
+      });
+    } catch (err) {
+      console.warn("Cloud sync error:", err);
+      if (!silent) showToast("同期に失敗しました：" + (err.message || "通信エラー"));
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  function openCloudModal() {
+    showAuthMessage("");
+    els.cloudModal.classList.add("open");
+    els.cloudModal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeCloudModal() {
+    els.cloudModal.classList.remove("open");
+    els.cloudModal.setAttribute("aria-hidden", "true");
+  }
+
+  els.btnOpenCloud.addEventListener("click", openCloudModal);
+  els.btnCloseCloud.addEventListener("click", closeCloudModal);
+  els.cloudModal.addEventListener("click", (e) => {
+    if (e.target === els.cloudModal) closeCloudModal();
+  });
+
+  els.btnSignIn.addEventListener("click", async () => {
+    const email = els.authEmail.value.trim();
+    const password = els.authPassword.value;
+    if (!email || !password) {
+      showAuthMessage("メールアドレスとパスワードを入力してください。");
+      return;
+    }
+    showAuthMessage("ログイン中…");
+    try {
+      await Cloud.signIn(email, password);
+      showAuthMessage("");
+      els.authPassword.value = "";
+      await syncFromCloud({ silent: false });
+      closeCloudModal();
+    } catch (err) {
+      showAuthMessage("ログイン失敗：" + (err.message || "メールまたはパスワードを確認してください"));
+    }
+  });
+
+  els.btnSignUp.addEventListener("click", async () => {
+    const email = els.authEmail.value.trim();
+    const password = els.authPassword.value;
+    if (!email || password.length < 6) {
+      showAuthMessage("メールアドレスと6文字以上のパスワードを入力してください。");
+      return;
+    }
+    showAuthMessage("アカウント作成中…");
+    try {
+      const data = await Cloud.signUp(email, password);
+      if (data?.session) {
+        showAuthMessage("");
+        els.authPassword.value = "";
+        await syncFromCloud({ silent: false });
+        closeCloudModal();
+      } else {
+        showAuthMessage("確認メールを送信しました！メール内のリンクをクリックしてから「ログイン」を押してください。");
+      }
+    } catch (err) {
+      showAuthMessage("登録失敗：" + (err.message || "入力内容を確認してください"));
+    }
+  });
+
+  els.btnSyncPull.addEventListener("click", () => syncFromCloud({ silent: false }));
+
+  els.btnSyncPush.addEventListener("click", async () => {
+    try {
+      await Cloud.pushAll(state);
+      updateCloudUI({
+        status: "signed_in",
+        user: Cloud.getUser(),
+        lastSyncedAt: Cloud.getLastSyncedAt()
+      });
+      showToast("この端末のデータをクラウドへ反映しました");
+    } catch (err) {
+      showToast("反映に失敗しました：" + (err.message || "通信エラー"));
+    }
+  });
+
+  els.btnSignOut.addEventListener("click", async () => {
+    const clearLocal = els.chkClearOnSignOut.checked;
+    try {
+      await Cloud.signOut();
+      if (clearLocal) {
+        Storage.clear();
+        state = Storage.createInitialState();
+        applySettings();
+        renderArticleList();
+        renderNotes();
+        renderTodos();
+        renderCurrentArticle();
+        showToast("ログアウトし、このブラウザのデータを消去しました");
+      } else {
+        showToast("ログアウトしました");
+      }
+      closeCloudModal();
+    } catch (err) {
+      showToast("ログアウトエラー：" + err.message);
+    }
+  });
+
+  // アプリやタブに戻ったとき、10秒以上経っていれば自動で最新データを取得
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Cloud.getUser()) {
+      if (Date.now() - lastPullTimestamp > 10000) {
+        syncFromCloud({ silent: true });
+      }
+    }
+  });
+
+  Cloud.init((info) => {
+    updateCloudUI(info);
+    if (info.status === "signed_in" && (info.event === "INITIAL_SESSION" || info.event === "SIGNED_IN")) {
+      syncFromCloud({ silent: true });
+    }
   });
 
   /* ----- Service Worker 登録（HTTPS / ローカルサーバー時のみ） ----- */
