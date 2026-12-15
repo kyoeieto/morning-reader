@@ -1,0 +1,25 @@
+{
+  "name": "Morning Reader",
+  "short_name": "MorningReader",
+  "description": "毎朝のAIニュースと英語学習フレーズを快適に読むKindle風ワークスペース",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4efe6",
+  "theme_color": "#b85d19",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
