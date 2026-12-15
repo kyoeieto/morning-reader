@@ -73,6 +73,9 @@
     cloudSyncStatus: document.getElementById("cloudSyncStatus"),
     btnSyncPull: document.getElementById("btnSyncPull"),
     btnSyncPush: document.getElementById("btnSyncPush"),
+    ingestTokenDisplay: document.getElementById("ingestTokenDisplay"),
+    btnGenerateToken: document.getElementById("btnGenerateToken"),
+    btnCopyToken: document.getElementById("btnCopyToken"),
     chkClearOnSignOut: document.getElementById("chkClearOnSignOut"),
     btnSignOut: document.getElementById("btnSignOut"),
     btnOpenBackup: document.getElementById("btnOpenBackup"),
@@ -783,7 +786,7 @@
   function updateCloudUI({ status, user, lastSyncedAt }) {
     const signedIn = status === "signed_in" && Boolean(user);
     els.btnOpenCloud.classList.toggle("synced", signedIn);
-    els.cloudBtnLabel.textContent = signedIn ? "同期中" : (status === "offline" ? "オフライン" : "同期");
+    els.cloudBtnLabel.textContent = signedIn ? "同期ON" : (status === "offline" ? "オフライン" : "同期");
     els.cloudLoggedOutView.style.display = signedIn ? "none" : "block";
     els.cloudLoggedInView.style.display = signedIn ? "block" : "none";
 
@@ -863,6 +866,19 @@
     showAuthMessage("");
     els.cloudModal.classList.add("open");
     els.cloudModal.setAttribute("aria-hidden", "false");
+    if (Cloud.getUser()) {
+      loadIngestTokenUI();
+    }
+  }
+
+  async function loadIngestTokenUI() {
+    try {
+      const token = await Cloud.getIngestToken();
+      els.ingestTokenDisplay.value = token || "";
+    } catch (err) {
+      els.ingestTokenDisplay.value = "";
+      console.warn("loadIngestTokenUI:", err);
+    }
   }
 
   function closeCloudModal() {
@@ -931,6 +947,35 @@
       showToast("この端末のデータをクラウドへ反映しました");
     } catch (err) {
       showToast("反映に失敗しました：" + (err.message || "通信エラー"));
+    }
+  });
+
+  els.btnGenerateToken.addEventListener("click", async () => {
+    const existing = els.ingestTokenDisplay.value;
+    if (existing && !confirm("新しいトークンを再発行しますか？（古いトークンは使えなくなります）")) {
+      return;
+    }
+    try {
+      const token = await Cloud.regenerateIngestToken();
+      els.ingestTokenDisplay.value = token;
+      showToast("外部連携トークンを発行しました");
+    } catch (err) {
+      alert("トークン発行に失敗しました（先に step3_ingest_api.sql を実行してください）:\n" + (err.message || err));
+    }
+  });
+
+  els.btnCopyToken.addEventListener("click", async () => {
+    const token = els.ingestTokenDisplay.value.trim();
+    if (!token) {
+      showToast("先に「トークン発行」を押してください");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(token);
+      showToast("トークンをコピーしました");
+    } catch {
+      els.ingestTokenDisplay.select();
+      showToast("枠内を選択しました（コピーしてください）");
     }
   });
 

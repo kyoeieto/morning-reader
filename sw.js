@@ -2,7 +2,7 @@
    sw.js — Service Worker（PWA・オフライン対応）
    Network-First 戦略：同一オリジンのアプリ本体のみキャッシュ
    ========================================================= */
-const CACHE_NAME = "morning-reader-v0.4";
+const CACHE_NAME = "morning-reader-v0.5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -39,7 +39,7 @@ self.addEventListener("fetch", (event) => {
   if (reqUrl.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" })
       .then((res) => {
         if (res && res.status === 200 && res.type === "basic") {
           const clone = res.clone();

@@ -278,6 +278,42 @@
     if (error) console.warn("Cloud upsertSettings error:", error);
   }
 
+  /* ----- 外部連携用トークン（郵便受けの合言葉）管理 ----- */
+  function generateRandomToken() {
+    const bytes = new Uint8Array(18);
+    crypto.getRandomValues(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    return "mr_" + hex;
+  }
+
+  async function getIngestToken() {
+    if (!client || !currentUser) return null;
+    const { data, error } = await client
+      .from("ingest_tokens")
+      .select("token, created_at")
+      .eq("user_id", currentUser.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    return data?.token || null;
+  }
+
+  async function regenerateIngestToken() {
+    if (!client || !currentUser) throw new Error("ログインが必要です");
+    await client.from("ingest_tokens").delete().eq("user_id", currentUser.id);
+    const token = generateRandomToken();
+    const { error } = await client
+      .from("ingest_tokens")
+      .insert({ token, user_id: currentUser.id, label: "default" });
+    if (error) throw error;
+    return token;
+  }
+
+  function getIngestEndpoint() {
+    return `${SUPABASE_URL}/rest/v1/rpc/ingest_to_morning_reader`;
+  }
+
   MR.Cloud = {
     init,
     isReady,
@@ -294,6 +330,9 @@
     deleteNote,
     upsertTodo,
     deleteTodo,
-    upsertSettings
+    upsertSettings,
+    getIngestToken,
+    regenerateIngestToken,
+    getIngestEndpoint
   };
 })(window);

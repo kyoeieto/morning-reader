@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=0.5" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.4</span>
+        <span class="brand-badge">v0.5</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -232,6 +232,18 @@
         </div>
 
         <div class="modal-section" style="margin-top: 10px;">
+          <div class="modal-section-title">📮 外部連携トークン（ChatGPT / Claude / Gmail 等）</div>
+          <p class="modal-note">
+            他のAIやGmailから記事・用語メモ・Todoを直接飛ばすための専用キーです（記事を追加するだけで、閲覧や削除はできません）。
+          </p>
+          <input class="input" id="ingestTokenDisplay" readonly placeholder="まだ未発行です（「トークン発行」を押してください）" style="font-family: ui-monospace, Menlo, monospace; font-size: 12px;" />
+          <div class="form-row-inline">
+            <button class="icon-btn primary" id="btnGenerateToken">🔑 トークン発行 / 再発行</button>
+            <button class="icon-btn" id="btnCopyToken">📋 コピー</button>
+          </div>
+        </div>
+
+        <div class="modal-section" style="margin-top: 10px;">
           <div class="modal-section-title">ログアウト（会社・共有PC向け設定）</div>
           <label class="checkbox-row">
             <input type="checkbox" id="chkClearOnSignOut" />
@@ -284,10 +296,10 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js"></script>
-  <script defer src="js/parser.js"></script>
-  <script defer src="js/highlights.js"></script>
-  <script defer src="js/cloud.js"></script>
-  <script defer src="js/app.js"></script>
+  <script defer src="js/storage.js?v=0.5"></script>
+  <script defer src="js/parser.js?v=0.5"></script>
+  <script defer src="js/highlights.js?v=0.5"></script>
+  <script defer src="js/cloud.js?v=0.5"></script>
+  <script defer src="js/app.js?v=0.5"></script>
 </body>
 </html>
