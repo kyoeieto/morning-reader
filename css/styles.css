@@ -637,49 +637,40 @@ button {
   filter: brightness(0.95);
 }
 
-.page-nav-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 38px;
-  height: 68px;
-  border-radius: 10px;
-  background: var(--bg-elevated);
+.footer-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
   border: 1px solid var(--border);
-  color: var(--text-sub);
-  font-size: 20px;
-  display: flex;
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.72;
-  transition: opacity 0.15s, border-color 0.15s;
-  z-index: 6;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  flex-shrink: 0;
 }
 
-.page-nav-btn:hover {
-  opacity: 1;
+.footer-nav-btn:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.page-nav-btn:disabled {
-  opacity: 0.18;
+.footer-nav-btn:disabled {
+  opacity: 0.3;
   cursor: default;
 }
-
-.page-nav-prev { left: 8px; }
-.page-nav-next { right: 8px; }
 
 .reader-footer {
   height: var(--footer-h);
   flex-shrink: 0;
   background: var(--bg-surface);
   border-top: 1px solid var(--border);
-  padding: 0 16px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   font-size: 12px;
   color: var(--text-sub);
 }
@@ -1006,8 +997,67 @@ button {
   margin: 0;
 }
 
+@media (max-width: 767px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .brand {
+    order: 1;
+    gap: 5px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .topbar-actions {
+    order: 2;
+    margin-left: auto;
+    gap: 4px;
+  }
+
+  .topbar-actions .icon-btn {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+
+  .nav-tabs {
+    order: 3;
+    flex-basis: 100%;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    overflow-x: visible;
+  }
+
+  .nav-tab {
+    justify-content: center;
+    padding: 7px 3px;
+    font-size: 12px;
+    gap: 3px;
+  }
+
+  .reader-toolbar {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+
+  .reader-stage {
+    padding: 6px;
+  }
+
+  .layout-indicator {
+    display: none;
+  }
+}
+
 @media (max-width: 639px) {
-  .brand-text { display: none; }
   .library-sidebar {
     position: absolute;
     top: 0;
@@ -1016,13 +1066,17 @@ button {
     width: min(85vw, 300px);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
   }
-  .reader-stage {
-    padding: 6px;
+}
+
+@media (max-width: 374px) {
+  .nav-tab {
+    font-size: 11px;
+    padding: 6px 2px;
+    gap: 2px;
   }
-  .page-nav-btn {
-    width: 30px;
-    height: 54px;
-    font-size: 16px;
-    opacity: 0.55;
+
+  .tab-count {
+    font-size: 10px;
+    padding: 0 4px;
   }
 }

@@ -541,6 +541,8 @@
 
   let touchStartX = 0;
   let touchStartY = 0;
+  let lastSwipeAt = 0;
+
   els.readerViewport.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1) return;
     touchStartX = e.touches[0].clientX;
@@ -552,10 +554,41 @@
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      lastSwipeAt = Date.now();
       if (dx < 0) goToPage(currentPage + 1);
       else goToPage(currentPage - 1);
     }
   }, { passive: true });
+
+  // Kindle風：紙面の左右端20%のタップ／クリックでページ移動（誤爆ガード付き）
+  let pointerDownX = 0;
+  let pointerDownY = 0;
+  let pointerDownAt = 0;
+
+  els.readerPaper.addEventListener("pointerdown", (e) => {
+    pointerDownX = e.clientX;
+    pointerDownY = e.clientY;
+    pointerDownAt = Date.now();
+  }, { passive: true });
+
+  els.readerPaper.addEventListener("click", (e) => {
+    if (state.settings.layoutMode === "scroll") return;
+    if (Date.now() - lastSwipeAt < 350) return;
+    if (Date.now() - pointerDownAt > 450) return; // 長押し選択は無視
+    if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 10) return; // ドラッグは無視
+    if (e.target.closest("a, button, mark.hl, input, textarea")) return;
+
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) return;
+
+    const rect = els.readerPaper.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    if (relX <= 0.2) {
+      goToPage(currentPage - 1);
+    } else if (relX >= 0.8) {
+      goToPage(currentPage + 1);
+    }
+  });
 
   let resizeTimer = null;
   const resizeObserver = new ResizeObserver(() => {

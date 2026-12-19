@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.5" />
+  <link rel="stylesheet" href="css/styles.css?v=0.5.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.5</span>
+        <span class="brand-badge">v0.5.1</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -78,17 +78,16 @@
                   <article class="reader-content" id="readerContent"></article>
                 </div>
               </div>
-
-              <button class="page-nav-btn page-nav-prev" id="btnPrevPage" aria-label="前のページ">‹</button>
-              <button class="page-nav-btn page-nav-next" id="btnNextPage" aria-label="次のページ">›</button>
             </div>
           </div>
 
           <footer class="reader-footer">
+            <button class="footer-nav-btn" id="btnPrevPage" aria-label="前のページ">‹</button>
             <span id="pageLabel">1 / 1</span>
             <div class="progress-wrap">
               <input type="range" class="progress-slider" id="pageSlider" min="0" max="0" value="0" aria-label="ページ位置" />
             </div>
+            <button class="footer-nav-btn" id="btnNextPage" aria-label="次のページ">›</button>
             <span class="layout-indicator" id="layoutIndicator">自動判定中</span>
           </footer>
         </div>
@@ -296,10 +295,10 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.5"></script>
-  <script defer src="js/parser.js?v=0.5"></script>
-  <script defer src="js/highlights.js?v=0.5"></script>
-  <script defer src="js/cloud.js?v=0.5"></script>
-  <script defer src="js/app.js?v=0.5"></script>
+  <script defer src="js/storage.js?v=0.5.1"></script>
+  <script defer src="js/parser.js?v=0.5.1"></script>
+  <script defer src="js/highlights.js?v=0.5.1"></script>
+  <script defer src="js/cloud.js?v=0.5.1"></script>
+  <script defer src="js/app.js?v=0.5.1"></script>
 </body>
 </html>
