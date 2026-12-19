@@ -2,7 +2,7 @@
    sw.js — Service Worker（PWA・オフライン対応）
    Network-First 戦略：同一オリジンのアプリ本体のみキャッシュ
    ========================================================= */
-const CACHE_NAME = "morning-reader-v0.5.1";
+const CACHE_NAME = "morning-reader-v0.6";
 const ASSETS = [
   "./",
   "./index.html",

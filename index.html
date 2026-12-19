@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.5.1" />
+  <link rel="stylesheet" href="css/styles.css?v=0.6" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,11 +19,11 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.5.1</span>
+        <span class="brand-badge">v0.6</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
-        <button class="nav-tab active" data-view="reader">リーダー</button>
+        <button class="nav-tab active" data-view="reader" id="tabReader" title="もう一度押すと記事一覧を開閉">リーダー ▾</button>
         <button class="nav-tab" data-view="import">＋ 記事追加</button>
         <button class="nav-tab" data-view="notes">用語・メモ <span class="tab-count" id="countNotes">0</span></button>
         <button class="nav-tab" data-view="todos">Todo <span class="tab-count" id="countTodos">0</span></button>
@@ -32,7 +32,7 @@
       <div class="topbar-actions">
         <button class="icon-btn" id="btnOpenCloud" title="クラウド同期・ログイン"><span class="sync-dot"></span> <span id="cloudBtnLabel">同期</span></button>
         <button class="icon-btn" id="btnOpenBackup" title="JSONバックアップ・端末間移行">💾 データ</button>
-        <button class="icon-btn" id="btnToggleTheme" title="テーマ切替（セピア / ライト / ダーク）">🎨 セピア</button>
+        <button class="icon-btn" id="btnOpenDisplay" title="表示設定（テーマ・列数・文字サイズ・書体）">⚙️ 表示</button>
       </div>
     </header>
 
@@ -49,26 +49,14 @@
         </aside>
 
         <div class="reader-main">
-          <div class="reader-toolbar">
-            <div class="toolbar-group">
-              <button class="icon-btn" id="btnToggleSidebar">📚 記事一覧</button>
-              <span id="currentArticleDate" style="color: var(--text-sub);"></span>
+          <div class="reader-pagebar">
+            <button class="footer-nav-btn" id="btnPrevPage" aria-label="前のページ">‹</button>
+            <span id="pageLabel" class="page-label">1 / 1</span>
+            <div class="progress-wrap">
+              <input type="range" class="progress-slider" id="pageSlider" min="0" max="0" value="0" aria-label="ページ位置" />
             </div>
-
-            <div class="toolbar-group">
-              <div class="pill-group" title="折りたたみスマホ開閉に対応（自動は640px以上で2列）">
-                <button class="pill-btn active" data-layout="auto">自動</button>
-                <button class="pill-btn" data-layout="1">1列</button>
-                <button class="pill-btn" data-layout="2">2列</button>
-                <button class="pill-btn" data-layout="scroll">縦スクロール</button>
-              </div>
-
-              <div class="pill-group" title="文字サイズ・書体">
-                <button class="pill-btn" id="btnFontDown">A-</button>
-                <button class="pill-btn" id="btnFontUp">A+</button>
-                <button class="pill-btn" id="btnFontFamily">明朝</button>
-              </div>
-            </div>
+            <button class="footer-nav-btn" id="btnNextPage" aria-label="次のページ">›</button>
+            <span class="layout-indicator" id="layoutIndicator">自動判定中</span>
           </div>
 
           <div class="reader-stage">
@@ -80,16 +68,6 @@
               </div>
             </div>
           </div>
-
-          <footer class="reader-footer">
-            <button class="footer-nav-btn" id="btnPrevPage" aria-label="前のページ">‹</button>
-            <span id="pageLabel">1 / 1</span>
-            <div class="progress-wrap">
-              <input type="range" class="progress-slider" id="pageSlider" min="0" max="0" value="0" aria-label="ページ位置" />
-            </div>
-            <button class="footer-nav-btn" id="btnNextPage" aria-label="次のページ">›</button>
-            <span class="layout-indicator" id="layoutIndicator">自動判定中</span>
-          </footer>
         </div>
       </section>
 
@@ -130,7 +108,7 @@
             <div class="card">
               <h2>📝 用語・英語フレーズ・メモまとめ</h2>
               <p class="card-desc">
-                リーダー上で文章を選択して「メモに保存」するとここに追加されます。手動での追加やカテゴリ絞り込みもできます。
+                リーダーで選択して保存した用語・メモや、記事に付けた <strong>🖍 ハイライト</strong> をまとめて見返せます。
               </p>
 
               <div class="form-row-inline" style="margin-bottom: 10px;">
@@ -146,8 +124,9 @@
               </div>
               <div class="form-row-inline" style="justify-content: space-between;">
                 <button class="icon-btn primary" id="btnAddNote">＋ 追加する</button>
-                <div class="pill-group" id="noteFilterGroup">
+                <div class="pill-group" id="noteFilterGroup" style="flex-wrap: wrap;">
                   <button class="pill-btn active" data-filter="all">すべて</button>
+                  <button class="pill-btn" data-filter="highlights">🖍 ハイライト (<span id="countHighlights">0</span>)</button>
                   <button class="pill-btn" data-filter="英語フレーズ">英語</button>
                   <button class="pill-btn" data-filter="AI用語">AI用語</button>
                   <button class="pill-btn" data-filter="メモ">メモ</button>
@@ -188,6 +167,52 @@
   <div class="selection-popover" id="selectionPopover">
     <button id="btnSelectionHighlight">🖍 ハイライト</button>
     <button id="btnSelectionNote">📝 用語メモへ保存</button>
+  </div>
+
+  <!-- 表示設定モーダル（テーマ・列/スクロール・文字サイズ・書体を集約） -->
+  <div class="modal-backdrop" id="displayModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-labelledby="displayModalTitle">
+      <div class="modal-header">
+        <h3 id="displayModalTitle">⚙️ 表示設定</h3>
+        <button class="icon-btn" id="btnCloseDisplay">✕</button>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">テーマ</div>
+        <div class="pill-group full-width">
+          <button class="pill-btn" data-theme-choice="sepia">🎨 セピア</button>
+          <button class="pill-btn" data-theme-choice="light">☀️ ライト</button>
+          <button class="pill-btn" data-theme-choice="dark">🌙 ダーク</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">ページ表示（自動は640px以上で2列見開き）</div>
+        <div class="pill-group full-width">
+          <button class="pill-btn active" data-layout="auto">自動</button>
+          <button class="pill-btn" data-layout="1">1列</button>
+          <button class="pill-btn" data-layout="2">2列</button>
+          <button class="pill-btn" data-layout="scroll">縦スクロール</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">文字サイズ</div>
+        <div class="form-row-inline" style="justify-content: space-between;">
+          <button class="icon-btn" id="btnFontDown" style="flex: 1; justify-content: center;">A- 小さく</button>
+          <span id="fontSizeValue" style="font-weight: 700; min-width: 48px; text-align: center;">16px</span>
+          <button class="icon-btn" id="btnFontUp" style="flex: 1; justify-content: center;">A+ 大きく</button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-title">書体</div>
+        <div class="pill-group full-width">
+          <button class="pill-btn" data-serif-choice="false">ゴシック</button>
+          <button class="pill-btn" data-serif-choice="true">明朝</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- クラウド同期・ログインモーダル -->
@@ -295,10 +320,10 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.5.1"></script>
-  <script defer src="js/parser.js?v=0.5.1"></script>
-  <script defer src="js/highlights.js?v=0.5.1"></script>
-  <script defer src="js/cloud.js?v=0.5.1"></script>
-  <script defer src="js/app.js?v=0.5.1"></script>
+  <script defer src="js/storage.js?v=0.6"></script>
+  <script defer src="js/parser.js?v=0.6"></script>
+  <script defer src="js/highlights.js?v=0.6"></script>
+  <script defer src="js/cloud.js?v=0.6"></script>
+  <script defer src="js/app.js?v=0.6"></script>
 </body>
 </html>

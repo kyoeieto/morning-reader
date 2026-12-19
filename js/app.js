@@ -18,15 +18,19 @@
   const els = {
     navTabs: document.querySelectorAll(".nav-tab"),
     views: document.querySelectorAll(".view"),
-    btnToggleTheme: document.getElementById("btnToggleTheme"),
+    btnOpenDisplay: document.getElementById("btnOpenDisplay"),
+    btnCloseDisplay: document.getElementById("btnCloseDisplay"),
+    displayModal: document.getElementById("displayModal"),
+    themeChoiceBtns: document.querySelectorAll("[data-theme-choice]"),
+    serifChoiceBtns: document.querySelectorAll("[data-serif-choice]"),
+    fontSizeValue: document.getElementById("fontSizeValue"),
     librarySidebar: document.getElementById("librarySidebar"),
-    btnToggleSidebar: document.getElementById("btnToggleSidebar"),
     btnCloseSidebar: document.getElementById("btnCloseSidebar"),
     articleList: document.getElementById("articleList"),
     countArticles: document.getElementById("countArticles"),
     countNotes: document.getElementById("countNotes"),
+    countHighlights: document.getElementById("countHighlights"),
     countTodos: document.getElementById("countTodos"),
-    currentArticleDate: document.getElementById("currentArticleDate"),
     readerPaper: document.getElementById("readerPaper"),
     readerViewport: document.getElementById("readerViewport"),
     readerTrack: document.getElementById("readerTrack"),
@@ -39,7 +43,6 @@
     layoutButtons: document.querySelectorAll("[data-layout]"),
     btnFontDown: document.getElementById("btnFontDown"),
     btnFontUp: document.getElementById("btnFontUp"),
-    btnFontFamily: document.getElementById("btnFontFamily"),
     selectionPopover: document.getElementById("selectionPopover"),
     btnSelectionHighlight: document.getElementById("btnSelectionHighlight"),
     btnSelectionNote: document.getElementById("btnSelectionNote"),
@@ -102,16 +105,20 @@
   }
 
   /* ----- テーマ・フォント設定反映 ----- */
-  const THEME_ORDER = ["sepia", "light", "dark"];
-  const THEME_LABELS = { sepia: "🎨 セピア", light: "☀️ ライト", dark: "🌙 ダーク" };
-
   function applySettings() {
     const { theme, fontSize, serif, layoutMode } = state.settings;
     document.documentElement.setAttribute("data-theme", theme);
-    els.btnToggleTheme.textContent = THEME_LABELS[theme] || "🎨 セピア";
     document.documentElement.style.setProperty("--reader-font-size", `${fontSize}px`);
     els.readerContent.classList.toggle("serif", serif);
-    els.btnFontFamily.classList.toggle("active", serif);
+    if (els.fontSizeValue) els.fontSizeValue.textContent = `${fontSize}px`;
+
+    els.themeChoiceBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.themeChoice === theme);
+    });
+
+    els.serifChoiceBtns.forEach((btn) => {
+      btn.classList.toggle("active", (btn.dataset.serifChoice === "true") === Boolean(serif));
+    });
 
     els.layoutButtons.forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.layout === layoutMode);
@@ -123,14 +130,12 @@
     const article = getCurrentArticle();
     if (!article) {
       els.readerContent.innerHTML = `<div style="padding:24px;color:var(--text-sub);">記事がありません。「＋ 記事追加」からMarkdownを貼り付けてみてください。</div>`;
-      els.currentArticleDate.textContent = "";
       totalPages = 1;
       currentPage = 0;
       updatePaginationUI();
       return;
     }
 
-    els.currentArticleDate.textContent = `${article.createdAt} ・ ハイライト ${article.highlights?.length || 0}件`;
     els.readerContent.innerHTML =
       Parser.parseMarkdown(article.markdown) +
       '<span id="pageEndSentinel" style="display:inline-block;width:1px;height:1px;"></span>';
@@ -253,10 +258,11 @@
       const item = document.createElement("div");
       item.className = "article-item" + (article.id === state.currentArticleId ? " active" : "");
       const pct = Math.round((article.progress || 0) * 100);
+      const hlCount = article.highlights?.length || 0;
       item.innerHTML = `
         <div class="article-item-title">${Parser.escapeHtml(article.title)}</div>
         <div class="article-item-meta">
-          <span>${Parser.escapeHtml(article.createdAt)} ・ ${pct}%</span>
+          <span>${Parser.escapeHtml(article.createdAt)} ・ ${pct}%${hlCount ? ` ・ 🖍${hlCount}` : ""}</span>
           <button class="article-delete-btn" data-delete-article="${article.id}" title="この記事を削除">削除</button>
         </div>
       `;
@@ -264,9 +270,9 @@
         if (e.target.closest("[data-delete-article]")) return;
         state.currentArticleId = article.id;
         Storage.save(state);
+        els.librarySidebar.classList.add("collapsed");
         renderArticleList();
         renderCurrentArticle();
-        if (window.innerWidth < TWO_COL_BREAKPOINT) els.librarySidebar.classList.add("collapsed");
       });
       els.articleList.appendChild(item);
     });
@@ -283,19 +289,114 @@
         Storage.save(state);
         Cloud.deleteArticle(id);
         renderArticleList();
+        renderNotes();
         renderCurrentArticle();
         showToast("記事を削除しました");
       });
     });
   }
 
+  function collectAllHighlights() {
+    const list = [];
+    state.articles.forEach((article) => {
+      (article.highlights || []).forEach((phrase) => {
+        list.push({
+          articleId: article.id,
+          articleTitle: article.title,
+          createdAt: article.createdAt,
+          phrase
+        });
+      });
+    });
+    return list;
+  }
+
   function renderNotes() {
-    els.countNotes.textContent = state.notes.length;
+    const allHighlights = collectAllHighlights();
+    els.countNotes.textContent = state.notes.length + allHighlights.length;
+    if (els.countHighlights) els.countHighlights.textContent = allHighlights.length;
+
+    els.notesGrid.innerHTML = "";
+
+    // ハイライト一覧フィルタ
+    if (currentNoteFilter === "highlights") {
+      if (allHighlights.length === 0) {
+        els.notesGrid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-sub);font-size:13px;">まだハイライトがありません。リーダーで文章を選択して「🖍 ハイライト」を押すとここに一覧でまとまります。</div>`;
+        return;
+      }
+
+      allHighlights.forEach((hl) => {
+        const card = document.createElement("div");
+        card.className = "note-card highlight-card";
+        card.innerHTML = `
+          <div class="highlight-quote">${Parser.escapeHtml(hl.phrase)}</div>
+          <div class="note-foot">
+            <span>${Parser.escapeHtml(hl.createdAt)} ・ ${Parser.escapeHtml(hl.articleTitle.slice(0, 26))}</span>
+            <div class="note-actions">
+              <button class="article-delete-btn" data-open-hl-article="${hl.articleId}" style="color:var(--accent);">開く</button>
+              <button class="article-delete-btn" data-promote-hl="${Parser.escapeHtml(hl.phrase)}" data-promote-title="${Parser.escapeHtml(hl.articleTitle)}">メモ化</button>
+              <button class="article-delete-btn" data-remove-hl-article="${hl.articleId}" data-remove-hl-phrase="${Parser.escapeHtml(hl.phrase)}">解除</button>
+            </div>
+          </div>
+        `;
+        els.notesGrid.appendChild(card);
+      });
+
+      els.notesGrid.querySelectorAll("[data-open-hl-article]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.currentArticleId = btn.dataset.openHlArticle;
+          Storage.save(state);
+          renderArticleList();
+          switchView("reader");
+          renderCurrentArticle();
+        });
+      });
+
+      els.notesGrid.querySelectorAll("[data-promote-hl]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const phrase = btn.dataset.promoteHl;
+          const srcTitle = btn.dataset.promoteTitle || "";
+          const meaning = prompt(`「${phrase}」の意味・メモを入力（空欄でもOK）:`) ?? "";
+          const isEnglish = /^[A-Za-z0-9\s'".,!?\-]+$/.test(phrase);
+          const newNote = {
+            id: "note-" + Date.now(),
+            term: phrase,
+            category: isEnglish ? "英語フレーズ" : "AI用語",
+            meaning: meaning.trim(),
+            sourceTitle: srcTitle.slice(0, 24),
+            createdAt: new Date().toISOString().slice(0, 10)
+          };
+          state.notes.unshift(newNote);
+          Storage.save(state);
+          Cloud.upsertNote(newNote);
+          renderNotes();
+          showToast("用語・メモに追加しました");
+        });
+      });
+
+      els.notesGrid.querySelectorAll("[data-remove-hl-article]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const article = state.articles.find((a) => a.id === btn.dataset.removeHlArticle);
+          const phrase = btn.dataset.removeHlPhrase;
+          if (!article || !phrase) return;
+          if (!confirm(`ハイライト「${phrase}」を解除しますか？`)) return;
+          if (Highlights.remove(article, phrase)) {
+            Storage.save(state);
+            Cloud.upsertArticle(article);
+            renderArticleList();
+            renderNotes();
+            if (state.currentArticleId === article.id) renderCurrentArticle();
+            showToast("ハイライトを解除しました");
+          }
+        });
+      });
+      return;
+    }
+
     const filtered = currentNoteFilter === "all"
       ? state.notes
       : state.notes.filter((n) => n.category === currentNoteFilter);
 
-    els.notesGrid.innerHTML = "";
     if (filtered.length === 0) {
       els.notesGrid.innerHTML = `<div class="card" style="grid-column:1/-1;color:var(--text-sub);font-size:13px;">まだ用語・メモがありません。リーダーでテキストを選択して保存するか、上のフォームから追加してください。</div>`;
       return;
@@ -393,6 +494,8 @@
     if (Highlights.remove(article, phrase)) {
       Storage.save(state);
       Cloud.upsertArticle(article);
+      renderArticleList();
+      renderNotes();
       renderCurrentArticle(totalPages > 1 ? currentPage / (totalPages - 1) : 0);
       showToast("ハイライトを解除しました");
     }
@@ -431,6 +534,8 @@
     if (Highlights.add(article, selectedTextCache)) {
       Storage.save(state);
       Cloud.upsertArticle(article);
+      renderArticleList();
+      renderNotes();
       renderCurrentArticle(totalPages > 1 ? currentPage / (totalPages - 1) : 0);
       showToast("ハイライトを保存しました");
     }
@@ -461,31 +566,68 @@
     showToast("用語・メモに追加しました");
   });
 
-  /* ----- タブ・ツールバー・ページ操作・リサイズ監視 ----- */
+  /* ----- タブ・表示設定モーダル・ページ操作・リサイズ監視 ----- */
   function switchView(viewName) {
     els.navTabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.view === viewName));
     els.views.forEach((v) => v.classList.toggle("active", v.id === `view-${viewName}`));
     els.selectionPopover.classList.remove("visible");
-    if (viewName === "reader") {
+    if (viewName !== "reader") {
+      els.librarySidebar.classList.add("collapsed");
+    } else {
       requestAnimationFrame(() => recalculatePagination());
     }
   }
 
   els.navTabs.forEach((tab) => {
-    tab.addEventListener("click", () => switchView(tab.dataset.view));
+    tab.addEventListener("click", () => {
+      const targetView = tab.dataset.view;
+      const isAlreadyReader =
+        targetView === "reader" &&
+        document.getElementById("view-reader").classList.contains("active");
+
+      if (isAlreadyReader) {
+        // リーダー表示中に「リーダー」を押すと記事一覧を開閉
+        els.librarySidebar.classList.toggle("collapsed");
+        requestAnimationFrame(() => recalculatePagination());
+      } else {
+        switchView(targetView);
+      }
+    });
   });
 
-  els.btnToggleTheme.addEventListener("click", () => {
-    const idx = THEME_ORDER.indexOf(state.settings.theme);
-    state.settings.theme = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
-    Storage.save(state);
-    syncSettingsDebounced();
-    applySettings();
+  function openDisplayModal() {
+    els.displayModal.classList.add("open");
+    els.displayModal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeDisplayModal() {
+    els.displayModal.classList.remove("open");
+    els.displayModal.setAttribute("aria-hidden", "true");
+  }
+
+  els.btnOpenDisplay.addEventListener("click", openDisplayModal);
+  els.btnCloseDisplay.addEventListener("click", closeDisplayModal);
+  els.displayModal.addEventListener("click", (e) => {
+    if (e.target === els.displayModal) closeDisplayModal();
   });
 
-  els.btnToggleSidebar.addEventListener("click", () => {
-    els.librarySidebar.classList.toggle("collapsed");
-    requestAnimationFrame(() => recalculatePagination());
+  els.themeChoiceBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.settings.theme = btn.dataset.themeChoice;
+      Storage.save(state);
+      syncSettingsDebounced();
+      applySettings();
+    });
+  });
+
+  els.serifChoiceBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.settings.serif = btn.dataset.serifChoice === "true";
+      Storage.save(state);
+      syncSettingsDebounced();
+      applySettings();
+      recalculatePagination();
+    });
   });
 
   els.btnCloseSidebar.addEventListener("click", () => {
@@ -513,14 +655,6 @@
 
   els.btnFontUp.addEventListener("click", () => {
     state.settings.fontSize = Math.min(24, state.settings.fontSize + 1);
-    Storage.save(state);
-    syncSettingsDebounced();
-    applySettings();
-    recalculatePagination();
-  });
-
-  els.btnFontFamily.addEventListener("click", () => {
-    state.settings.serif = !state.settings.serif;
     Storage.save(state);
     syncSettingsDebounced();
     applySettings();
@@ -572,6 +706,12 @@
   }, { passive: true });
 
   els.readerPaper.addEventListener("click", (e) => {
+    // 記事一覧ドロワーが開いている状態で本文側をタップしたらドロワーを閉じる
+    if (!els.librarySidebar.classList.contains("collapsed")) {
+      els.librarySidebar.classList.add("collapsed");
+      requestAnimationFrame(() => recalculatePagination());
+      return;
+    }
     if (state.settings.layoutMode === "scroll") return;
     if (Date.now() - lastSwipeAt < 350) return;
     if (Date.now() - pointerDownAt > 450) return; // 長押し選択は無視

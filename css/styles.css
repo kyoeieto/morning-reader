@@ -662,17 +662,60 @@ button {
   cursor: default;
 }
 
-.reader-footer {
-  height: var(--footer-h);
+.reader-pagebar {
+  height: 40px;
   flex-shrink: 0;
   background: var(--bg-surface);
-  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: 0 12px;
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
   color: var(--text-sub);
+}
+
+.page-label {
+  white-space: nowrap;
+  min-width: 64px;
+  text-align: center;
+}
+
+.progress-slider {
+  flex: 1;
+  accent-color: var(--accent);
+  cursor: pointer;
+  touch-action: pan-x;
+}
+
+.pill-group.full-width {
+  display: flex;
+  width: 100%;
+}
+
+.pill-group.full-width .pill-btn {
+  flex: 1;
+  text-align: center;
+  padding: 8px 6px;
+}
+
+.highlight-card {
+  border-left: 4px solid var(--highlight-border);
+}
+
+.highlight-quote {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+  background: var(--highlight-bg);
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+
+.note-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .progress-wrap {
@@ -1043,13 +1086,8 @@ button {
     gap: 3px;
   }
 
-  .reader-toolbar {
-    padding: 5px 10px;
-    gap: 6px;
-  }
-
   .reader-stage {
-    padding: 6px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   .layout-indicator {
