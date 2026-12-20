@@ -1,8 +1,8 @@
 /* =========================================================
    js/guide.js — 有能な通訳ガイドの「意外な視点」英会話 & 詳細解説 + 日英対訳まとめ
-   - 誇張ジョークではなく、違う角度からの解釈で「なるほど、くすっ」と笑える知的回答集
-   - 少し難しめの重要単語・熟語・構文・文法を丁寧に深掘り解説
-   - 既存記事・ガイド・用語メモから日英対訳ペアを自動抽出
+   - 違う角度からの解釈で「なるほど、くすっ」と笑える知的回答集（全8シーン）
+   - 各シーン8語（計64語）の重要単語・熟語解説 ＋ 計24件の構文・文法解説
+   - 既存記事・ガイド・用語メモから「日本語・英語の両方が確実にある」対訳ペアのみ抽出
    ========================================================= */
 (function (global) {
   const MR = (global.MorningReader = global.MorningReader || {});
@@ -19,24 +19,44 @@
         "よく『日本は厳しいルールにこだわる文化だから』と思われがちですが、実は逆なんです。私たちはただ『誰かを待たせてしまうときの、あの静かな気まずさ』に耐えられないだけなんですよ。時間通りの電車は完璧主義の産物ではなく、毎朝何百万人もの人が謝らなくて済むように考え出された、全国規模の『気まずさ回避チームワーク』なんです。",
       vocab: [
         {
+          en: "remarkably",
+          ja: "驚くほど、際立って",
+          detail: "very の上品な言い換え。remarkably punctual で「驚くほど時間通り」。"
+        },
+        {
+          en: "punctual",
+          ja: "時間厳守の、時間通りの",
+          detail: "人や電車が「遅れない」ことを一語で表す重要形容詞（名詞は punctuality）。"
+        },
+        {
+          en: "assume",
+          ja: "（証拠なしに）〜だと思い込む、決めつける",
+          detail: "People often assume ~ で「よく〜と思われがちですが」と先入観を切り出す定番動詞。"
+        },
+        {
           en: "be obsessed with ~",
           ja: "〜に取り憑かれている、〜に異常にこだわる",
-          detail: "「好き」より強く、頭から離れないニュアンス。People assume we're obsessed with rules. で「ルール狂いだと思われている」と軽く自虐できます。"
+          detail: "「好き」より強く、頭から離れないニュアンス。軽い自虐にも使いやすい表現です。"
+        },
+        {
+          en: "can't stand ~",
+          ja: "〜に耐えられない、大嫌いだ",
+          detail: "会話で超頻出。「怒る」よりも「もう無理、居心地が悪くて耐えられない」感覚が出ます。"
         },
         {
           en: "quiet awkwardness",
-          ja: "静かな気まずさ、なんとも言えない居心地の悪さ",
-          detail: "awkward（気まずい・ぎこちない）の名詞形。怒鳴られる怖さではなく、日本の「無言の気まずさ」を言い表すのにドンピシャな表現です。"
+          ja: "静かな気まずさ、居心地の悪さ",
+          detail: "awkward（気まずい・ぎこちない）の名詞形。怒鳴られる怖さではなく、日本的な無言の気まずさにぴったり。"
+        },
+        {
+          en: "perfectionism",
+          ja: "完璧主義",
+          detail: "perfect → perfection → perfectionism。文化論でよく登場する抽象名詞です。"
         },
         {
           en: "spare A from B",
           ja: "AにB（嫌なこと・手間）をさせずに済ませる、免れさせる",
           detail: "とても上品で便利な動詞。spare millions of people from having to apologize =「何百万人もの人が謝らずに済むようにする」。"
-        },
-        {
-          en: "nationwide",
-          ja: "全国規模の、国全体の",
-          detail: "worldwide（世界規模の）の国内版。ちょっとした日常習慣を「全国規模のプロジェクト」と言い換えることで、くすっと笑える意外性が出ます。"
         }
       ],
       grammar: [
@@ -50,7 +70,7 @@
         },
         {
           pattern: "前置詞 + 動名詞：from having to apologize",
-          detail: "前置詞 from の後ろなので have to（〜しなければならない）が having to に変化しています。「謝らざるを得ない状況から免れる」という意味になります。"
+          detail: "前置詞 from の後ろなので have to（〜しなければならない）が having to に変化。「謝らざるを得ない状況から免れる」という意味になります。"
         }
       ],
       tip: "「People often assume A. Actually, I think it's the opposite—」の型を使うと、どんなステレオタイプも知的な『意外な解釈』へ鮮やかにひっくり返せます。"
@@ -71,19 +91,39 @@
           detail: "not any（全くない）より自然で控えめな否定。「ゼロではないけど滅多に見かけない」ときに使います。"
         },
         {
+          en: "somehow",
+          ja: "どういうわけか、なぜかうまく",
+          detail: "「魔法みたいにどういうわけか」と少しとぼけたニュアンスを添える副詞。"
+        },
+        {
+          en: "abolish",
+          ja: "（制度や悪習を）廃止する、根絶する",
+          detail: "本来は法律や制度に使う硬めの動詞。ポイ捨てに使うことで知的なユーモアが出ます。"
+        },
+        {
+          en: "litter / littering",
+          ja: "ポイ捨てする／ポイ捨て（動名詞）",
+          detail: "No littering（ポイ捨て禁止）など看板でもよく見る重要語。"
+        },
+        {
           en: "outsource A to B",
           ja: "AをBに外注する、外部委託する",
-          detail: "本来はビジネス用語。あえて日常の「ゴミ持ち帰り」に使うことで、知的な皮肉とくすっと来る面白さが生まれます。"
+          detail: "ビジネス用語をあえて「ゴミ持ち帰り」に使うことで、くすっと来る意外性が生まれます。"
         },
         {
           en: "subtle",
           ja: "微妙な、さりげない、言葉にしにくい",
-          detail: "発音注意：b は発音せず「サトル」。文化の細かいニュアンスを語る通訳ガイドの必須単語です。"
+          detail: "発音注意：b は発音せず「サトル」。文化の細かいニュアンスを語る必須単語です。"
         },
         {
           en: "pick up after someone",
           ja: "（誰かの）散らかしたものを片付ける、後始末をする",
-          detail: "pick up（拾う）＋ after（〜のあとを）。「誰かが片付けてくれるだろう」という甘えを表現できる超実用熟語です。"
+          detail: "pick up（拾う）＋ after（〜のあとを）。「誰かが片付けてくれるだろう」という甘えを表現できます。"
+        },
+        {
+          en: "reliable",
+          ja: "頼りになる、信頼できる",
+          detail: "rely on（頼る）の形容詞形。the most reliable trash can =「一番アテになるゴミ箱」。"
         }
       ],
       grammar: [
@@ -115,22 +155,42 @@
         {
           en: "contradictory / contradiction",
           ja: "矛盾している（形容詞）／矛盾（名詞）",
-          detail: "議論や文化の違いを説明するときに頻出。Does that sound contradictory?（それって矛盾して聞こえますか？）のように使えます。"
+          detail: "議論や文化の違いを説明するときに頻出。contradict（矛盾する）とセットで覚えると強力です。"
+        },
+        {
+          en: "specialist",
+          ja: "専門医、専門家",
+          detail: "medical specialist で「専門医」。内科と外科を使い分ける感覚が英語圏の人にも一瞬で伝わります。"
+        },
+        {
+          en: "handle",
+          ja: "〜を担当する、うまく扱う・さばく",
+          detail: "「役割を受け持つ」ときの軽快な動詞。Shrines handle ~ で「神社は〜担当」。"
+        },
+        {
+          en: "good fortune",
+          ja: "幸運、縁起の良さ",
+          detail: "luck より少し格調高く、神社のご利益や開運にぴったりな表現です。"
         },
         {
           en: "reflection",
           ja: "内省、静かに自分を見つめ直すこと（本来は「反射」）",
-          detail: "鏡に映すイメージから「静かに振り返ること」。お寺の落ち着いた空気を説明するのにぴったりな美しい単語です。"
+          detail: "鏡に映すイメージから「静かに振り返ること」。お寺の落ち着いた空気を表す美しい単語です。"
+        },
+        {
+          en: "farewell",
+          ja: "別れ、見送り、旅立ち",
+          detail: "goodbye より重みと品があり、お葬式や人生の節目の別れを穏やかに表現できます。"
         },
         {
           en: "subscribe to ~",
-          ja: "〜を定期購読する、〜のサブスクに加入する／（考え方に）賛同する",
-          detail: "「サブスク契約する」と「信条を受け入れる」のダブルミーニングになっており、英語ネイティブほどニヤッとする知的な言い回しです。"
+          ja: "〜のサブスクに加入する／（考え方に）賛同する",
+          detail: "「サブスク契約」と「信条を受け入れる」のダブルミーニング。英語ネイティブほどニヤッとする知的表現です。"
         },
         {
           en: "at once",
           ja: "一度に、同時に",
-          detail: "all at once で「全部いっぺんに」。short & sharp に文を締められます。"
+          detail: "all at once で「全部いっぺんに」。文末に置くとリズムよく締まります。"
         }
       ],
       grammar: [
@@ -160,9 +220,19 @@
         "実は日本では、チップがうっかり逆のメッセージになってしまうことがあるんです。きめ細やかな接客は『お金で解除するボーナス』ではなく、プロとしての誇りの基本ラインと考えられています。だから余分にお金を渡すと、『普段の値段では本気を出していない』と暗に言われたように感じて戸惑うことがあるんです。テーブルに紙幣を置くより、心のこもった『ごちそうさま』の方がずっとまっすぐ届きますよ。",
       vocab: [
         {
+          en: "recognition",
+          ja: "評価、感謝のしるし、認められること",
+          detail: "recognize（認める）の名詞形。チップを単なるお金ではなく「感謝・評価」と言い換えた洗練語彙。"
+        },
+        {
+          en: "accidentally",
+          ja: "うっかり、意図せず",
+          detail: "「悪気はないのに結果的にそうなってしまう」を柔らかく伝える副詞。相手を責めずに説明できます。"
+        },
+        {
           en: "attentive",
           ja: "気配りの行き届いた、よく注意を払っている",
-          detail: "日本の接客（おもてなし）を説明するときの切り札単語。kind や nice よりずっとプロフェッショナルな響きになります。"
+          detail: "日本の接客（おもてなし）を説明するときの切り札単語。kind や nice よりプロらしい響きになります。"
         },
         {
           en: "baseline",
@@ -170,14 +240,24 @@
           detail: "「特別な加点」ではなく「当たり前の出発点」というニュアンスが一語で伝わります。"
         },
         {
-          en: "imply",
-          ja: "（言葉にせず）暗に意味する、ほのめかす",
-          detail: "直接言ったわけじゃないのに「そういう意味に受け取られてしまう」を表す重要動詞。accidentally / quietly と相性抜群です。"
+          en: "unlock",
+          ja: "（鍵や特典を）解除する、解放する",
+          detail: "a bonus you unlock with cash で「課金して解放する特典」のような現代的比喩になります。"
         },
         {
-          en: "land well",
+          en: "imply",
+          ja: "（言葉にせず）暗に意味する、ほのめかす",
+          detail: "直接言ったわけじゃないのに「そういう意味に受け取られてしまう」を表す重要動詞。"
+        },
+        {
+          en: "genuine",
+          ja: "心からの、本物の、偽りのない",
+          detail: "発音注意：「ジェニュイン」。a genuine thank you で「心のこもったありがとう」。"
+        },
+        {
+          en: "land well / land better",
           ja: "（言葉や気持ちが）相手の心にうまく届く、好評を得る",
-          detail: "「着地する」から転じて「意図通りに伝わる」。That joke didn't land.（その冗談は滑った）のようにも使います。"
+          detail: "「着地する」から転じて「意図通りに伝わる」。That joke didn't land.（その冗談は滑った）も定番。"
         }
       ],
       grammar: [
@@ -187,11 +267,11 @@
         },
         {
           pattern: "関係代名詞の省略：a bonus (that) you unlock with cash",
-          detail: "「現金で解放するボーナス」。ゲームの課金アイテムのような現代的比喩を関係代名詞節でサラッと挟んでいます。"
+          detail: "「現金で解放するボーナス」。ゲームの課金アイテムのような比喩を関係代名詞節でサラッと挟んでいます。"
         },
         {
           pattern: "be worth + 名詞 / 動名詞（〜の価値がある）",
-          detail: "worth their best effort =「全力を尽くす価値がある」。be worth trying（試す価値がある）など応用範囲が極めて広い構文です。"
+          detail: "worth their best effort =「全力を尽くす価値がある」。be worth trying（試す価値がある）など応用範囲が広い構文です。"
         }
       ],
       tip: "「チップは失礼だからダメ」とルールで縛るより、「なぜ戸惑うのか（プロ意識の前提が違う）」を別角度から語ると、相手も深く納得します。"
@@ -207,38 +287,58 @@
         "日本ではラーメン一杯を『ゆったり楽しむディナー』ではなく、いわば『物理法則との競争』だと見ているからです。麺はスープに入った瞬間から伸び始めますし、スープは沸騰寸前で出てきます。すする音はマナー云々というより、熱と重力に負ける前に、香りごと一気に吸い込んで麺が一番美味しい瞬間に食べ切るための『内蔵型の冷却装置』なんですよ。",
       vocab: [
         {
+          en: "slurp",
+          ja: "（麺やスープを）音を立ててすする",
+          detail: "ラーメン・そば・うどんを語るときに必ず出る動詞。音そのものの響きからできた語です。"
+        },
+        {
           en: "leisurely",
-          ja: "ゆったりとした、急がない（形容詞・副詞どちらも可）",
-          detail: "-ly が付いていますが形容詞としても使います（a leisurely dinner = ゆったりした夕食）。"
+          ja: "ゆったりとした、急がない（形容詞・副詞）",
+          detail: "-ly が付いていますが形容詞としても使えます（a leisurely dinner = ゆったりした夕食）。"
+        },
+        {
+          en: "physics",
+          ja: "物理学、物理法則",
+          detail: "s が付きますが単数扱い。食文化を a race against physics（物理との競争）と呼ぶ知的なズラし。"
+        },
+        {
+          en: "broth",
+          ja: "だし、スープ（特に煮出した旨味スープ）",
+          detail: "ramen soup よりも料理通っぽい自然な単語。dashi broth のようにも使います。"
         },
         {
           en: "essentially",
           ja: "本質的には、要するに、突き詰めると",
-          detail: "意外な定義を言い切るとき（Slurping is essentially...）に挟むと、説得力とユーモアが同時に出ます。"
+          detail: "意外な定義を言い切るとき（Slurping is essentially...）に挟むと説得力とユーモアが出ます。"
         },
         {
           en: "built-in",
           ja: "内蔵型の、組み込み式の",
-          detail: "本来は家電や機能の言葉。人間の口の動きを「内蔵型の冷却装置（a built-in cooling system）」と言い換える意外性が光ります。"
+          detail: "家電の言葉を人間の口の動きに当てた「内蔵型の冷却装置（a built-in cooling system）」が効いています。"
         },
         {
           en: "inhale",
-          ja: "（香り・空気などを）吸い込む",
+          ja: "（香り・空気を）吸い込む",
           detail: "対義語は exhale（吐き出す）。smell より「一気に鼻と口から取り込む」臨場感が出ます。"
+        },
+        {
+          en: "gravity",
+          ja: "重力（比喩的に「重大さ」）",
+          detail: "before gravity and heat win =「重力（麺がダレる力）と熱に負ける前に」。"
         }
       ],
       grammar: [
         {
           pattern: "the second + S + V（〜した瞬間に）",
-          detail: "as soon as の口語的で生き生きした言い換え。the second they hit the broth =「スープに触れたその瞬間に」。the moment も同じ使い方ができます。"
+          detail: "as soon as の口語的で生き生きした言い換え。the second they hit the broth =「スープに触れたその瞬間に」。"
         },
         {
           pattern: "関係代名詞 + 使役動詞：that lets you inhale ~",
-          detail: "「あなたに〜させてくれる（〜を可能にしてくれる）冷却装置」。無生物主語 + let + 人 + 動詞の原形は、道具や仕組みを説明する万能パターンです。"
+          detail: "「あなたに〜させてくれる冷却装置」。無生物主語 + let + 人 + 動詞の原形は、道具や仕組みを説明する万能パターンです。"
         },
         {
           pattern: "at one's peak（最盛期に、一番良い状態で）",
-          detail: "finish the noodles at their peak =「麺が最高のコンディションのうちに食べ終える」。食べ物にも人にも使える上品な表現です。"
+          detail: "finish the noodles at their peak =「麺が最高のコンディションのうちに食べ終える」。食べ物にも人にも使えます。"
         }
       ],
       tip: "「マナーの話」をいきなり「物理法則との競争（a race against physics）」という理系の角度へズラすことで、静かにくすっと笑える知的な回答になります。"
@@ -254,30 +354,50 @@
         "たいていは『便利さへのこだわり』と言われますし、それも本当です。ただ、私は『人付き合いのエネルギー節約』の面もあると思うんです。時には、レジの店員さんと2分間ていねいなやり取りをする気力すら使わず、ただ温かい飲み物だけが欲しい夜もありますよね。ある意味、自販機は日本で一番内向的なホストなんです——24時間起きていて、いつも丁寧で、世間話を一切求めてこないんですから。",
       vocab: [
         {
+          en: "residential",
+          ja: "住宅街の、居住用の",
+          detail: "residential area / street で「住宅街」。観光地（commercial / tourist area）との対比に使います。"
+        },
+        {
           en: "credit A (for B)",
-          ja: "（成果や理由を）Aのおかげだと考える、Aの功績とする",
-          detail: "動詞の credit は中上級者の証。People credit our love of convenience =「みんな便利さ好きのせいにする（おかげだと言う）」。"
+          ja: "（理由や成果を）Aのおかげだと考える",
+          detail: "動詞の credit は中上級者の証。People credit our love of convenience =「みんな便利さ好きのおかげだと言う」。"
         },
         {
           en: "suspect (that) ~",
           ja: "（確証はないが）実は〜ではないかと思う・踏んでいる",
-          detail: "think より「こっそり見抜いている」ようなウィットのある響きになります。"
+          detail: "think より「こっそり本音を見抜いている」ようなウィットのある響きになります。"
+        },
+        {
+          en: "social energy",
+          ja: "人付き合いに使う気力・社交エネルギー",
+          detail: "現代英語で超よく使われる表現。My social energy is at zero.（もう人と話す気力がゼロ）のように使えます。"
+        },
+        {
+          en: "perform (an interaction)",
+          ja: "（礼儀ややり取りを）きちんとこなす・演じる",
+          detail: "ただ「話す」ではなく「社会的な礼儀をちゃんと演じる」労力をさりげなく表現する動詞選択です。"
+        },
+        {
+          en: "interaction",
+          ja: "やり取り、対人コミュニケーション",
+          detail: "conversation（会話）より広く、レジでの挨拶や会計のやり取り全般を指せます。"
         },
         {
           en: "introverted",
           ja: "内向的な（対義語：extroverted 外向的な）",
-          detail: "人間向けの形容詞を自販機に当てて「最も内向的なホスト」と呼ぶことで、日本人なら思わず頷いてしまう意外性が生まれます。"
+          detail: "自販機を「日本で最も内向的なホスト」と呼ぶことで、日本人なら思わず頷いてしまう意外性が生まれます。"
         },
         {
           en: "small talk",
           ja: "ちょっとした世間話、当たり障りのない雑談",
-          detail: "海外のレジでは定番の How's your day going? のような世間話を指します。"
+          detail: "海外のレジ定番の How's your day going? のような軽い世間話を指します。"
         }
       ],
       grammar: [
         {
           pattern: "非制限用法の which：..., which is true",
-          detail: "前の文全体（便利さのおかげだと言われること）を受けて「それは確かに本当なのですが」と柔らかく肯定してから、本音（but I suspect...）へ繋ぐ洗練された流れです。"
+          detail: "前の文全体を受けて「それは確かに本当なのですが」と柔らかく肯定してから、本音（but I suspect...）へ繋ぐ洗練された流れです。"
         },
         {
           pattern: "without having to + 動詞（〜しなくて済んだ状態で）",
@@ -306,19 +426,39 @@
           detail: "bow back and forth で「お互いにペコペコやり合う」様子が目に浮かびます。"
         },
         {
+          en: "game of chicken",
+          ja: "チキンレース、度胸試し・我慢比べ",
+          detail: "先に引いた方が負けのゲーム。「誰も勝ちたくないチキンレース」という逆転の発想がくすっと来ます。"
+        },
+        {
           en: "bubble wrap",
           ja: "緩衝材のプチプチ",
-          detail: "emotional bubble wrap =「心の緩衝材」。堅苦しい礼儀作法を身近な日用品に例える絶妙な表現です。"
+          detail: "emotional bubble wrap =「心の緩衝材」。堅苦しい礼儀作法を身近な日用品に例える絶妙な表現。"
+        },
+        {
+          en: "soften",
+          ja: "（角や印象を）和らげる、柔らかくする",
+          detail: "soft + -en（〜にする）。soften the blow（衝撃を和らげる）などビジネスでも大活躍。"
+        },
+        {
+          en: "signal",
+          ja: "（無言で）合図する、〜であることを示す",
+          detail: "say より「言葉に出さず態度で示す」ニュアンス。日本文化の説明に欠かせません。"
+        },
+        {
+          en: "silently",
+          ja: "無言で、静かに",
+          detail: "silently negotiating（無言で交渉している）と動詞と組み合わせると情景が鮮明になります。"
         },
         {
           en: "negotiate",
           ja: "交渉する、折り合いをつける",
-          detail: "無言のお辞儀を「silently negotiating（無言で交渉している）」と捉え直すのが知的ユーモアのコツです。"
+          detail: "お辞儀の譲り合いを「交渉」と捉え直すのが、知的ユーモアのコツです。"
         },
         {
           en: "humble / humbler",
           ja: "謙虚な、控えめな（比較級 humbler）",
-          detail: "modest と並ぶ日本文化解説の必須単語。"
+          detail: "modest と並ぶ日本文化解説の必須単語。slightly humbler =「ほんの少しだけ謙虚」。"
         }
       ],
       grammar: [
@@ -348,9 +488,9 @@
         "お客様ご本人の問題であることはほとんどなくて、時代遅れになった『視覚的な記号』の名残なんです。何十年もの間、日本ではタトゥーが裏社会の非公式なユニフォームのような意味を背負ってしまったので、温泉側もあなたのアートを怖がっているわけではありません。完全にリラックスするための場所で、ご年配の常連さんが急に身構えてしまう空気を避けたいだけなんです。ありがたいことに価値観は変わりつつありますし、誰も気を遣わずに済むタトゥーOKの温泉や貸切風呂をもういくつか選んでありますよ。",
       vocab: [
         {
-          en: "visual shorthand",
-          ja: "視覚的な記号・合図（一目で連想させる省略表現）",
-          detail: "shorthand は本来「速記」。「タトゥー＝怖い人」という短絡的な連想を中立的かつ知的に表現できる見事な語彙です。"
+          en: "harmless",
+          ja: "無害な、害のない",
+          detail: "harm（害）+ -less（ない）。a small, harmless tattoo で「小さくて無害なタトゥー」。"
         },
         {
           en: "outdated",
@@ -358,14 +498,34 @@
           detail: "old より「今の時代にはもう合っていない」というニュアンスが明確に伝わります。"
         },
         {
+          en: "visual shorthand",
+          ja: "視覚的な記号・合図（一目で連想させる省略表現）",
+          detail: "shorthand は本来「速記」。「タトゥー＝怖い人」という短絡的連想を中立的かつ知的に言い表せます。"
+        },
+        {
+          en: "unofficial",
+          ja: "非公式の、暗黙の",
+          detail: "unofficial uniform =「非公式のユニフォーム」。硬くなりすぎず背景を伝えられます。"
+        },
+        {
+          en: "the underworld",
+          ja: "裏社会、暗黒街",
+          detail: "直接的な組織名を出さず、ニュースやドキュメンタリー調に品よく表現できる語彙です。"
+        },
+        {
           en: "tense up",
           ja: "（緊張で）体がこわばる、身構える",
-          detail: "温泉の「リラックス」と正反対の状態を一言で表す表現。"
+          detail: "温泉の「リラックス」と正反対の状態を一言で表すイディオム。"
+        },
+        {
+          en: "attitude / shift",
+          ja: "態度・価値観／（じわじわ）変化する",
+          detail: "attitudes are shifting =「世間の見方や価値観が変わりつつある」。社会変化を語る定番フレーズ。"
         },
         {
           en: "overthink",
           ja: "考えすぎる、余計に気を遣いすぎる",
-          detail: "where nobody has to overthink it =「誰も余計に気を揉まずに済む場所」。とても自然で現代的な英語です。"
+          detail: "where nobody has to overthink it =「誰も余計に気を揉まずに済む場所」。現代的で優しい締め方です。"
         }
       ],
       grammar: [
@@ -386,14 +546,41 @@
     }
   ];
 
-  /* ----- テキスト判定ヘルパー（英語 / 日本語） ----- */
-  function hasJapanese(str) {
-    return /[\u3040-\u30ff\u4e00-\u9faf]/.test(str || "");
+  /* ----- 厳密な言語判定（記号・中黒「・」だけの誤判定を完全防止） ----- */
+  function countRealJapaneseChars(str) {
+    // ひらがな・カタカナ本体・漢字のみ（中黒・長音符・句読点・全角記号はカウントしない）
+    const matches = String(str || "").match(/[\u3041-\u3096\u30a1-\u30fa\u4e00-\u9faf]/g);
+    return matches ? matches.length : 0;
+  }
+
+  function hasRealJapanese(str) {
+    return countRealJapaneseChars(str) >= 2;
+  }
+
+  function countEnglishWords(str) {
+    const matches = String(str || "").match(/[A-Za-z]{2,}/g);
+    return matches ? matches.length : 0;
   }
 
   function hasEnglishWords(str) {
-    const words = (str || "").match(/[A-Za-z]{2,}/g);
-    return Boolean(words && words.length >= 2);
+    return countEnglishWords(str) >= 1;
+  }
+
+  function isMostlyEnglish(str) {
+    const enWords = countEnglishWords(str);
+    const jaChars = countRealJapaneseChars(str);
+    return enWords >= 1 && jaChars === 0;
+  }
+
+  function isValidBilingualPair(en, ja) {
+    if (!en || !ja) return false;
+    if (en === ja) return false;
+    // 英語側：英単語が1語以上あり、日本語が混ざっていないこと
+    if (!isMostlyEnglish(en)) return false;
+    // 日本語側：本物の日本語文字が2文字以上あり、プレースホルダーではないこと
+    if (!hasRealJapanese(ja)) return false;
+    if (ja === "（日本語訳未入力）" || ja === "（メモ未入力）") return false;
+    return true;
   }
 
   function stripMarkdown(str) {
@@ -407,15 +594,14 @@
       .trim();
   }
 
-  /* ----- 既存記事から日本語・英語の対訳ペアを自動抽出 ----- */
+  /* ----- 既存記事から日本語・英語の対訳ペアを厳密に抽出 ----- */
   function extractPairsFromArticle(article) {
     const pairs = [];
     const seen = new Set();
     const addPair = (en, ja) => {
       const cleanEn = stripMarkdown(en);
       const cleanJa = stripMarkdown(ja);
-      if (!cleanEn || !cleanJa) return;
-      if (!hasEnglishWords(cleanEn) || !hasJapanese(cleanJa)) return;
+      if (!isValidBilingualPair(cleanEn, cleanJa)) return;
       const key = `${cleanEn}__${cleanJa}`;
       if (seen.has(key)) return;
       seen.add(key);
@@ -436,11 +622,12 @@
       const raw = lines[i].trim();
       if (!raw) continue;
 
+      // 1) Markdown テーブル行（英語列＋日本語列が明確にある行のみ）
       if (raw.includes("|") && !/^\|?[\s:-]+\|[\s|:-]+$/.test(raw)) {
         const cells = raw.replace(/^\||\|$/g, "").split("|").map((c) => stripMarkdown(c));
         if (cells.length >= 2) {
-          const enCell = cells.find((c) => hasEnglishWords(c) && !hasJapanese(c));
-          const jaCell = cells.find((c) => hasJapanese(c));
+          const enCell = cells.find((c) => isMostlyEnglish(c));
+          const jaCell = cells.find((c) => hasRealJapanese(c) && c !== enCell);
           if (enCell && jaCell) {
             addPair(enCell, jaCell);
             continue;
@@ -448,9 +635,10 @@
         }
       }
 
+      // 2) 英語見出し（例: ### 1) hit the ground running）
       if (/^#{2,4}\s+/.test(raw)) {
         const headingText = stripMarkdown(raw);
-        if (hasEnglishWords(headingText) && !hasJapanese(headingText)) {
+        if (isMostlyEnglish(headingText)) {
           pendingHeadingEn = headingText;
           pendingMeaningJa = "";
         } else {
@@ -460,16 +648,20 @@
         continue;
       }
 
+      // 3) 「意味：」「日本語：」「訳：」などのラベル行
       const jaLabel = raw.match(/^(?:>\s*)?(?:\*\*)?(?:意味|日本語訳?|和訳|訳)(?:\*\*)?[：:]\s*(.+)$/);
       if (jaLabel) {
         const jaText = stripMarkdown(jaLabel[1]);
-        pendingMeaningJa = jaText;
-        if (pendingHeadingEn) {
-          addPair(pendingHeadingEn, jaText);
+        if (hasRealJapanese(jaText)) {
+          pendingMeaningJa = jaText;
+          if (pendingHeadingEn) {
+            addPair(pendingHeadingEn, jaText);
+          }
         }
         continue;
       }
 
+      // 4) 「例文：」「英語：」「EN：」などのラベル行
       const enLabel = raw.match(/^(?:>\s*)?(?:\*\*)?(?:例文|英語|英訳|EN|English|表現)(?:\*\*)?[：:]\s*(.+)$/i);
       if (enLabel) {
         const enText = stripMarkdown(enLabel[1]);
@@ -478,29 +670,30 @@
         if (nextJaLabel) {
           addPair(enText, nextJaLabel[1]);
           i++;
-        } else if (hasJapanese(enText) && hasEnglishWords(enText)) {
+        } else if (hasRealJapanese(enText) && hasEnglishWords(enText)) {
           const split = enText.match(/^([A-Za-z0-9\s'".,!?~—\-]+)[（(／/](.+?)[）)]?$/);
           if (split) addPair(split[1], split[2]);
-        } else if (pendingMeaningJa) {
+        } else if (pendingMeaningJa && isMostlyEnglish(enText)) {
           addPair(enText, pendingMeaningJa);
         }
         continue;
       }
 
-      const inlinePair = stripMarkdown(raw).match(/^([A-Za-z][A-Za-z0-9\s'".,!?~'\-]{3,})\s*(?:—|–|：|:|\s-\s)\s*(.+)$/);
-      if (inlinePair && hasEnglishWords(inlinePair[1]) && hasJapanese(inlinePair[2])) {
+      // 5) 1行の中に「英語 — 日本語」があるパターン
+      const inlinePair = stripMarkdown(raw).match(/^([A-Za-z][A-Za-z0-9\s'".,!?~'\-]{2,})\s*(?:—|–|：|:|\s-\s)\s*(.+)$/);
+      if (inlinePair && isValidBilingualPair(inlinePair[1], inlinePair[2])) {
         addPair(inlinePair[1], inlinePair[2]);
         continue;
       }
 
+      // 6) 英語だけの行の直後に日本語の行が続くパターン
       const cleanCur = stripMarkdown(raw);
       const cleanNext = stripMarkdown(lines[i + 1] || "");
       if (
         cleanCur.length >= 8 &&
-        hasEnglishWords(cleanCur) &&
-        !hasJapanese(cleanCur) &&
-        cleanNext.length >= 4 &&
-        hasJapanese(cleanNext) &&
+        countEnglishWords(cleanCur) >= 2 &&
+        isMostlyEnglish(cleanCur) &&
+        hasRealJapanese(cleanNext) &&
         !/^#{1,4}\s/.test(lines[i + 1] || "")
       ) {
         addPair(cleanCur, cleanNext);
@@ -511,42 +704,51 @@
     return pairs;
   }
 
-  /* ----- 全ソースから日英対訳まとめを構築 ----- */
+  /* ----- 全ソースから日英対訳まとめを構築（日本語・英語が揃ったもののみ） ----- */
   function buildBilingualSummary(articles = [], notes = [], customGuides = []) {
     const all = [];
+    const seen = new Set();
+
+    const pushValid = (item) => {
+      const en = String(item.en || "").trim();
+      const ja = String(item.ja || "").trim();
+      if (!isValidBilingualPair(en, ja)) return;
+      const key = `${en.toLowerCase()}__${ja}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      all.push({ ...item, en, ja });
+    };
 
     articles.forEach((article) => {
       const extracted = extractPairsFromArticle(article);
-      extracted.forEach((item) => all.push(item));
+      extracted.forEach(pushValid);
     });
 
     notes.forEach((note) => {
-      if (hasEnglishWords(note.term) && note.meaning && hasJapanese(note.meaning)) {
-        all.push({
-          en: note.term,
-          ja: note.meaning,
-          sourceType: "note",
-          sourceLabel: `用語・メモ (${note.category})`
-        });
-      }
+      pushValid({
+        en: note.term,
+        ja: note.meaning,
+        sourceType: "note",
+        sourceLabel: `用語・メモ (${note.category})`
+      });
     });
 
     const guides = [...(customGuides || []), ...DEFAULT_GUIDE_ITEMS];
     guides.forEach((g) => {
-      all.push({
+      pushValid({
         en: g.questionEn,
         ja: g.questionJa,
         sourceType: "guide",
         sourceLabel: `通訳ガイド・質問 (${g.tag})`
       });
-      all.push({
+      pushValid({
         en: g.answerEn,
         ja: g.answerJa,
         sourceType: "guide",
         sourceLabel: `通訳ガイド・回答 (${g.tag})`
       });
       (g.vocab || g.phrases || []).forEach((p) => {
-        all.push({
+        pushValid({
           en: p.en,
           ja: p.ja,
           sourceType: "guide",

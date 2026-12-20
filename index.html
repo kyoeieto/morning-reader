@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.7.1" />
+  <link rel="stylesheet" href="css/styles.css?v=0.7.2" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.7.1</span>
+        <span class="brand-badge">v0.7.2</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -103,39 +103,32 @@
       </section>
 
       <!-- 3. 英会話（通訳ガイドQ&A & 日英対訳まとめ）ビュー -->
-      <section class="view" id="view-guide">
-        <div class="panel-scroll">
-          <div class="panel-container">
-            <div class="card">
-              <div class="guide-top-row">
-                <div>
-                  <h2>🗣️ 英会話スタジオ（通訳ガイド & 日英対訳）</h2>
-                  <p class="card-desc" style="margin-bottom: 0;">
-                    外国人観光客の質問にユーモアと知性で返す通訳ガイドの回答集と、既存記事・メモを含む日英対訳まとめです。
-                  </p>
-                </div>
-              </div>
-
-              <div class="guide-controls">
-                <div class="pill-group" id="guideSubTabGroup">
-                  <button class="pill-btn active" data-guide-subtab="qa">🗾 通訳ガイドQ&A</button>
-                  <button class="pill-btn" data-guide-subtab="bilingual">📖 日英対訳まとめ (<span id="countBilingual">0</span>)</button>
-                </div>
-
-                <div class="pill-group" id="studyModeGroup" title="隠した面はタップで答えを表示できます">
-                  <button class="pill-btn active" data-study-mode="both">日英表示</button>
-                  <button class="pill-btn" data-study-mode="ja-only">英語を隠す</button>
-                  <button class="pill-btn" data-study-mode="en-only">日本語を隠す</button>
-                </div>
-
-                <div class="pill-group" id="speechRateGroup" title="英語音声の再生スピード">
-                  <button class="pill-btn" data-speech-rate="0.8">🐢 0.8x</button>
-                  <button class="pill-btn active" data-speech-rate="0.98">🔊 標準</button>
-                  <button class="pill-btn" id="btnStopSpeech">⏹ 停止</button>
-                </div>
-              </div>
+      <section class="view guide-view" id="view-guide">
+        <!-- スクロールしても隠れない上部固定の重要操作バー -->
+        <div class="guide-pinned-bar">
+          <div class="guide-pinned-inner">
+            <div class="pill-group" id="guideSubTabGroup">
+              <button class="pill-btn active" data-guide-subtab="qa">🗾 ガイドQ&A</button>
+              <button class="pill-btn" data-guide-subtab="bilingual">📖 日英対訳 (<span id="countBilingual">0</span>)</button>
             </div>
 
+            <div class="pill-group" id="studyModeGroup" title="隠した面はタップで答えを表示できます">
+              <button class="pill-btn active" data-study-mode="both">日英</button>
+              <button class="pill-btn" data-study-mode="ja-only">英語隠す</button>
+              <button class="pill-btn" data-study-mode="en-only">日本語隠す</button>
+            </div>
+
+            <div class="pill-group" id="speechRateGroup" title="英語音声の再生スピード">
+              <button class="pill-btn" data-speech-rate="0.6">0.6x</button>
+              <button class="pill-btn" data-speech-rate="0.8">0.8x</button>
+              <button class="pill-btn active" data-speech-rate="0.98">標準</button>
+              <button class="pill-btn" id="btnStopSpeech" title="音声読み上げを停止">⏹</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-scroll" id="guideScrollArea">
+          <div class="panel-container">
             <!-- サブビュー1: 通訳ガイドQ&A -->
             <div id="guidePanelQa" class="guide-panel">
               <div class="card">
@@ -186,7 +179,7 @@
                   </div>
                   <button class="icon-btn" id="btnSendBilingualToReader" title="対訳一覧を1本の記事としてリーダーへ保存">📖 対訳を記事化</button>
                 </div>
-                <input class="input" id="bilingualSearch" placeholder="英語や日本語でキーワード検索（例：train / チップ / ground）..." />
+                <input class="input" id="bilingualSearch" placeholder="英語や日本語でキーワード検索（例：train / チップ / subtle）..." />
               </div>
 
               <div class="bilingual-list" id="bilingualList"></div>
@@ -409,16 +402,19 @@
     </div>
   </div>
 
+  <!-- 一番上へ戻るフローティングショートカット -->
+  <button class="scroll-top-btn" id="btnScrollTop" aria-label="一番上へ戻る" title="一番上へ戻る">↑ 上へ</button>
+
   <!-- トースト通知 -->
   <div class="toast" id="toast"></div>
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.7.1"></script>
-  <script defer src="js/parser.js?v=0.7.1"></script>
-  <script defer src="js/highlights.js?v=0.7.1"></script>
-  <script defer src="js/guide.js?v=0.7.1"></script>
-  <script defer src="js/cloud.js?v=0.7.1"></script>
-  <script defer src="js/app.js?v=0.7.1"></script>
+  <script defer src="js/storage.js?v=0.7.2"></script>
+  <script defer src="js/parser.js?v=0.7.2"></script>
+  <script defer src="js/highlights.js?v=0.7.2"></script>
+  <script defer src="js/guide.js?v=0.7.2"></script>
+  <script defer src="js/cloud.js?v=0.7.2"></script>
+  <script defer src="js/app.js?v=0.7.2"></script>
 </body>
 </html>

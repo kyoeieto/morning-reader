@@ -119,6 +119,7 @@
     btnSendBilingualToReader: document.getElementById("btnSendBilingualToReader"),
     bilingualSearch: document.getElementById("bilingualSearch"),
     bilingualList: document.getElementById("bilingualList"),
+    btnScrollTop: document.getElementById("btnScrollTop"),
     toast: document.getElementById("toast")
   };
 
@@ -604,7 +605,10 @@
     if (viewName !== "reader") {
       els.librarySidebar.classList.add("collapsed");
       if (viewName === "guide") renderBilingualList();
+      const activePanel = document.querySelector(`#view-${viewName} .panel-scroll`);
+      updateScrollTopBtn(activePanel);
     } else {
+      updateScrollTopBtn(state.settings.layoutMode === "scroll" ? els.readerPaper : null);
       requestAnimationFrame(() => recalculatePagination());
     }
   }
@@ -1655,6 +1659,35 @@
     switchView("reader");
     renderCurrentArticle(0);
     showToast("日英対訳まとめをリーダー記事に追加しました");
+  });
+
+  /* ----- 一番上へ戻るショートカット（全スクロール画面対応） ----- */
+  let activeScrollTarget = null;
+
+  function updateScrollTopBtn(target) {
+    const top = target ? target.scrollTop : 0;
+    if (top > 180) {
+      activeScrollTarget = target;
+      els.btnScrollTop.classList.add("visible");
+    } else {
+      els.btnScrollTop.classList.remove("visible");
+    }
+  }
+
+  document.querySelectorAll(".panel-scroll").forEach((el) => {
+    el.addEventListener("scroll", () => updateScrollTopBtn(el), { passive: true });
+  });
+
+  els.readerPaper.addEventListener("scroll", () => {
+    if (state.settings.layoutMode === "scroll") {
+      updateScrollTopBtn(els.readerPaper);
+    }
+  }, { passive: true });
+
+  els.btnScrollTop.addEventListener("click", () => {
+    if (activeScrollTarget) {
+      activeScrollTarget.scrollTo({ top: 0, behavior: "smooth" });
+    }
   });
 
   /* ----- Service Worker 登録（HTTPS / ローカルサーバー時のみ） ----- */
