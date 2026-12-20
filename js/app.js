@@ -548,7 +548,7 @@
     els.todoList.querySelectorAll("[data-cal-todo]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const todo = state.todos.find((t) => t.id === btn.dataset.calTodo);
-        if (todo) window.open(buildGoogleCalendarUrl(todo), "_blank", "noopener,noreferrer");
+        if (todo) openCalendarForTodo(todo);
       });
     });
 
@@ -1064,6 +1064,100 @@
     const [y, m, d] = date.split("-").map(Number);
     const [hh, mm] = time.split(":").map(Number);
     return new Date(y, m - 1, d, hh, mm, 0, 0);
+  }
+
+  function escapeIcsText(str) {
+    return String(str || "")
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      .replace(/\r?\n/g, "\\n");
+  }
+
+  function buildIcsContent(todo) {
+    const { date, time } = splitDueString(todo.due);
+    const pad = (n) => String(n).padStart(2, "0");
+    const toIcsUtc = (dt) =>
+      dt.getUTCFullYear() +
+      pad(dt.getUTCMonth() + 1) +
+      pad(dt.getUTCDate()) +
+      "T" +
+      pad(dt.getUTCHours()) +
+      pad(dt.getUTCMinutes()) +
+      "00Z";
+
+    let start;
+    if (date && time) {
+      start = parseDueDateTime(todo.due);
+    } else if (date) {
+      // 日付のみの場合は当日の朝9:00に通知付きでセット
+      const [y, m, d] = date.split("-").map(Number);
+      start = new Date(y, m - 1, d, 9, 0, 0, 0);
+    } else {
+      // 日時未設定の場合は今から1時間後
+      start = new Date(Date.now() + 60 * 60000);
+      start.setSeconds(0, 0);
+    }
+    const end = new Date(start.getTime() + 15 * 60000);
+    const nowUtc = toIcsUtc(new Date());
+
+    return [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Morning Reader//Reminder//JA",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:${todo.id}@morning-reader`,
+      `DTSTAMP:${nowUtc}`,
+      `DTSTART:${toIcsUtc(start)}`,
+      `DTEND:${toIcsUtc(end)}`,
+      `SUMMARY:${escapeIcsText(todo.title)}`,
+      "DESCRIPTION:Morning Reader のリマインダーから登録",
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${escapeIcsText(todo.title)}`,
+      "TRIGGER:PT0M",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+      ""
+    ].join("\r\n");
+  }
+
+  function openCalendarForTodo(todo) {
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
+
+    if (isIOS) {
+      // iPhone / iPad：iOS標準カレンダー（通知付き・Apple Watch連動）を直接開く
+      const ics = buildIcsContent(todo);
+      const dataUrl = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("iPhoneカレンダーの追加画面を開きます（通知つき）");
+      return;
+    }
+
+    if (isMac) {
+      // Mac：通知付き .ics を保存（開くと標準カレンダーへ登録されiCloud経由でApple Watchにも同期）
+      const ics = buildIcsContent(todo);
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `morning-reader-${todo.id}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("カレンダー用ファイル(.ics)を保存しました（開くとAppleカレンダーに登録されます）");
+      return;
+    }
+
+    // Android / Windows：Googleカレンダー予定追加画面を開く
+    window.open(buildGoogleCalendarUrl(todo), "_blank", "noopener,noreferrer");
   }
 
   function buildGoogleCalendarUrl(todo) {
