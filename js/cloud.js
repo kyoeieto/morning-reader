@@ -167,11 +167,21 @@
     lastSyncedAt = new Date();
     notifyStatus("signed_in", "SYNCED");
 
+    const rawSettings = setRes.data?.settings || null;
+    let customGuides = null;
+    let cleanSettings = null;
+    if (rawSettings) {
+      const { _customGuides, ...rest } = rawSettings;
+      cleanSettings = rest;
+      if (Array.isArray(_customGuides)) customGuides = _customGuides;
+    }
+
     return {
       articles: (artRes.data || []).map(fromArticleRow),
       notes: (noteRes.data || []).map(fromNoteRow),
       todos: (todoRes.data || []).map(fromTodoRow),
-      settings: setRes.data?.settings || null
+      customGuides,
+      settings: cleanSettings
     };
   }
 
@@ -199,9 +209,13 @@
     }
 
     if (state.settings) {
+      const payload = {
+        ...state.settings,
+        _customGuides: Array.isArray(state.customGuides) ? state.customGuides : []
+      };
       const { error } = await client
         .from("user_settings")
-        .upsert({ user_id: uid, settings: state.settings, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+        .upsert({ user_id: uid, settings: payload, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
       if (error) throw error;
     }
 
@@ -267,12 +281,15 @@
     if (error) console.warn("Cloud deleteTodo error:", error);
   }
 
-  async function upsertSettings(settings) {
+  async function upsertSettings(settings, customGuides = null) {
     if (!client || !currentUser || !settings) return;
+    const payload = customGuides !== null
+      ? { ...settings, _customGuides: customGuides }
+      : settings;
     const { error } = await client
       .from("user_settings")
       .upsert(
-        { user_id: currentUser.id, settings, updated_at: new Date().toISOString() },
+        { user_id: currentUser.id, settings: payload, updated_at: new Date().toISOString() },
         { onConflict: "user_id" }
       );
     if (error) console.warn("Cloud upsertSettings error:", error);

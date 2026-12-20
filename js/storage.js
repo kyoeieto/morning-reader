@@ -100,6 +100,7 @@ Webアプリをスマホのホーム画面に追加し、アプリのように�
           done: false
         }
       ],
+      customGuides: [],
       settings: {
         theme: "sepia",      // sepia | light | dark
         layoutMode: "auto",  // auto | 1 | 2 | scroll

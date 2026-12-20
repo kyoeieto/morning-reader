@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.6" />
+  <link rel="stylesheet" href="css/styles.css?v=0.7" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,13 +19,14 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.6</span>
+        <span class="brand-badge">v0.7</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
-        <button class="nav-tab active" data-view="reader" id="tabReader" title="もう一度押すと記事一覧を開閉">リーダー ▾</button>
-        <button class="nav-tab" data-view="import">＋ 記事追加</button>
-        <button class="nav-tab" data-view="notes">用語・メモ <span class="tab-count" id="countNotes">0</span></button>
+        <button class="nav-tab active" data-view="reader" id="tabReader" title="もう一度押すと記事一覧を開閉">リーダー▾</button>
+        <button class="nav-tab" data-view="import">＋追加</button>
+        <button class="nav-tab" data-view="guide">英会話</button>
+        <button class="nav-tab" data-view="notes">メモ <span class="tab-count" id="countNotes">0</span></button>
         <button class="nav-tab" data-view="todos">Todo <span class="tab-count" id="countTodos">0</span></button>
       </nav>
 
@@ -101,7 +102,100 @@
         </div>
       </section>
 
-      <!-- 3. 用語・メモまとめビュー -->
+      <!-- 3. 英会話（通訳ガイドQ&A & 日英対訳まとめ）ビュー -->
+      <section class="view" id="view-guide">
+        <div class="panel-scroll">
+          <div class="panel-container">
+            <div class="card">
+              <div class="guide-top-row">
+                <div>
+                  <h2>🗣️ 英会話スタジオ（通訳ガイド & 日英対訳）</h2>
+                  <p class="card-desc" style="margin-bottom: 0;">
+                    外国人観光客の質問にユーモアと知性で返す通訳ガイドの回答集と、既存記事・メモを含む日英対訳まとめです。
+                  </p>
+                </div>
+              </div>
+
+              <div class="guide-controls">
+                <div class="pill-group" id="guideSubTabGroup">
+                  <button class="pill-btn active" data-guide-subtab="qa">🗾 通訳ガイドQ&A</button>
+                  <button class="pill-btn" data-guide-subtab="bilingual">📖 日英対訳まとめ (<span id="countBilingual">0</span>)</button>
+                </div>
+
+                <div class="pill-group" id="studyModeGroup" title="隠した面はタップで答えを表示できます">
+                  <button class="pill-btn active" data-study-mode="both">日英表示</button>
+                  <button class="pill-btn" data-study-mode="ja-only">英語を隠す</button>
+                  <button class="pill-btn" data-study-mode="en-only">日本語を隠す</button>
+                </div>
+
+                <div class="pill-group" id="speechRateGroup" title="英語音声の再生スピード">
+                  <button class="pill-btn" data-speech-rate="0.8">🐢 0.8x</button>
+                  <button class="pill-btn active" data-speech-rate="0.98">🔊 標準</button>
+                  <button class="pill-btn" id="btnStopSpeech">⏹ 停止</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- サブビュー1: 通訳ガイドQ&A -->
+            <div id="guidePanelQa" class="guide-panel">
+              <div class="card">
+                <div class="form-row-inline" style="justify-content: space-between;">
+                  <div class="pill-group" id="guideTagFilter" style="flex-wrap: wrap;"></div>
+                  <div class="form-row-inline">
+                    <button class="icon-btn" id="btnToggleAddGuide">＋ 新しいQ&Aを追加</button>
+                    <button class="icon-btn" id="btnSendGuideToReader" title="通訳ガイドQ&A集をリーダー用記事として保存">📖 リーダー記事化</button>
+                  </div>
+                </div>
+
+                <div id="addGuideForm" class="add-guide-form" style="display: none; margin-top: 12px;">
+                  <div class="form-row-inline" style="margin-bottom: 8px;">
+                    <input class="input" id="newGuideTag" placeholder="カテゴリ（例：グルメ / 電車 / 神社）" style="flex: 1; min-width: 140px;" />
+                    <input class="input" id="newGuideQEn" placeholder="観光客の質問（英語）" style="flex: 2; min-width: 200px;" />
+                  </div>
+                  <div class="form-row">
+                    <input class="input" id="newGuideQJa" placeholder="観光客の質問（日本語訳）" />
+                  </div>
+                  <div class="form-row">
+                    <textarea class="textarea" id="newGuideAEn" style="min-height: 76px; font-family: inherit;" placeholder="通訳ガイドのユニークな回答（英語）"></textarea>
+                  </div>
+                  <div class="form-row">
+                    <textarea class="textarea" id="newGuideAJa" style="min-height: 68px; font-family: inherit;" placeholder="通訳ガイドの回答（日本語訳）"></textarea>
+                  </div>
+                  <div class="form-row">
+                    <input class="input" id="newGuideTip" placeholder="表現のポイント・コツ（任意）" />
+                  </div>
+                  <div class="form-row-inline">
+                    <button class="icon-btn primary" id="btnSaveNewGuide">保存する</button>
+                    <button class="icon-btn" id="btnCancelNewGuide">閉じる</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="guide-list" id="guideQaList"></div>
+            </div>
+
+            <!-- サブビュー2: 既存ページ・ガイド・メモの日英対訳まとめ -->
+            <div id="guidePanelBilingual" class="guide-panel" style="display: none;">
+              <div class="card">
+                <div class="form-row-inline" style="justify-content: space-between; margin-bottom: 10px;">
+                  <div class="pill-group" id="bilingualFilterGroup" style="flex-wrap: wrap;">
+                    <button class="pill-btn active" data-bi-filter="all">すべて</button>
+                    <button class="pill-btn" data-bi-filter="article">📄 保存済み記事</button>
+                    <button class="pill-btn" data-bi-filter="guide">🗾 通訳ガイド</button>
+                    <button class="pill-btn" data-bi-filter="note">📝 用語・メモ</button>
+                  </div>
+                  <button class="icon-btn" id="btnSendBilingualToReader" title="対訳一覧を1本の記事としてリーダーへ保存">📖 対訳を記事化</button>
+                </div>
+                <input class="input" id="bilingualSearch" placeholder="英語や日本語でキーワード検索（例：train / チップ / ground）..." />
+              </div>
+
+              <div class="bilingual-list" id="bilingualList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 用語・メモまとめビュー -->
       <section class="view" id="view-notes">
         <div class="panel-scroll">
           <div class="panel-container">
@@ -320,10 +414,11 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.6"></script>
-  <script defer src="js/parser.js?v=0.6"></script>
-  <script defer src="js/highlights.js?v=0.6"></script>
-  <script defer src="js/cloud.js?v=0.6"></script>
-  <script defer src="js/app.js?v=0.6"></script>
+  <script defer src="js/storage.js?v=0.7"></script>
+  <script defer src="js/parser.js?v=0.7"></script>
+  <script defer src="js/highlights.js?v=0.7"></script>
+  <script defer src="js/guide.js?v=0.7"></script>
+  <script defer src="js/cloud.js?v=0.7"></script>
+  <script defer src="js/app.js?v=0.7"></script>
 </body>
 </html>

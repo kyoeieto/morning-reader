@@ -718,6 +718,207 @@ button {
   gap: 6px;
 }
 
+/* =========================================================
+   英会話（通訳ガイドQ&A & 日英対訳まとめ）
+   ========================================================= */
+.guide-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.guide-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guide-list,
+.bilingual-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.guide-bubble {
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-bubble.tourist {
+  background: var(--bg-muted);
+  border-left: 4px solid var(--text-sub);
+}
+
+.guide-bubble.host {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+}
+
+.guide-role {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guide-en {
+  font-size: 15px;
+  line-height: 1.65;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.guide-ja {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--text-sub);
+}
+
+/* 学習モード：隠した面をタップで表示 */
+.study-mask {
+  background: var(--bg-muted);
+  color: transparent !important;
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+  user-select: none;
+  position: relative;
+  transition: color 0.15s, background 0.15s;
+}
+
+.study-mask::after {
+  content: "タップして答えを表示";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.study-mask.revealed {
+  background: transparent;
+  color: inherit !important;
+  padding: 0;
+  user-select: text;
+}
+
+.study-mask.revealed::after {
+  display: none;
+}
+
+.guide-phrases {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.phrase-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.phrase-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 180px;
+}
+
+.phrase-en {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.phrase-ja {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+
+.guide-tip {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-sub);
+  background: var(--bg-app);
+  padding: 8px 11px;
+  border-radius: 8px;
+}
+
+.bilingual-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bilingual-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-sub);
+  flex-wrap: wrap;
+}
+
+.speak-btn {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  font-size: 12px;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.speak-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .progress-wrap {
   flex: 1;
   display: flex;
@@ -1073,17 +1274,17 @@ button {
     flex-basis: 100%;
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 3px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
     padding: 3px;
     overflow-x: visible;
   }
 
   .nav-tab {
     justify-content: center;
-    padding: 7px 3px;
-    font-size: 12px;
-    gap: 3px;
+    padding: 7px 2px;
+    font-size: 11.5px;
+    gap: 2px;
   }
 
   .reader-stage {

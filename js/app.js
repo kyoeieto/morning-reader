@@ -2,7 +2,7 @@
    js/app.js — アプリ本体のUI制御・自動再ページング・各種操作
    ========================================================= */
 (function (global) {
-  const { Storage, Parser, Highlights, Cloud } = global.MorningReader;
+  const { Storage, Parser, Highlights, Guide, Cloud } = global.MorningReader;
 
   // 折りたたみスマホ展開時(約650〜750px)でも自然に2カラムになるしきい値
   const TWO_COL_BREAKPOINT = 640;
@@ -14,6 +14,12 @@
   let activeCols = 1;
   let currentNoteFilter = "all";
   let selectedTextCache = "";
+  let currentGuideSubtab = "qa";       // qa | bilingual
+  let currentStudyMode = "both";       // both | ja-only | en-only
+  let currentSpeechRate = 0.98;
+  let currentGuideTag = "all";
+  let currentBiFilter = "all";
+  let currentBiQuery = "";
 
   const els = {
     navTabs: document.querySelectorAll(".nav-tab"),
@@ -89,6 +95,30 @@
     importJsonFile: document.getElementById("importJsonFile"),
     importJsonText: document.getElementById("importJsonText"),
     btnImportJsonText: document.getElementById("btnImportJsonText"),
+    guideSubTabBtns: document.querySelectorAll("#guideSubTabGroup [data-guide-subtab]"),
+    studyModeBtns: document.querySelectorAll("#studyModeGroup [data-study-mode]"),
+    speechRateBtns: document.querySelectorAll("#speechRateGroup [data-speech-rate]"),
+    btnStopSpeech: document.getElementById("btnStopSpeech"),
+    countBilingual: document.getElementById("countBilingual"),
+    guidePanelQa: document.getElementById("guidePanelQa"),
+    guidePanelBilingual: document.getElementById("guidePanelBilingual"),
+    guideTagFilter: document.getElementById("guideTagFilter"),
+    btnToggleAddGuide: document.getElementById("btnToggleAddGuide"),
+    btnSendGuideToReader: document.getElementById("btnSendGuideToReader"),
+    addGuideForm: document.getElementById("addGuideForm"),
+    newGuideTag: document.getElementById("newGuideTag"),
+    newGuideQEn: document.getElementById("newGuideQEn"),
+    newGuideQJa: document.getElementById("newGuideQJa"),
+    newGuideAEn: document.getElementById("newGuideAEn"),
+    newGuideAJa: document.getElementById("newGuideAJa"),
+    newGuideTip: document.getElementById("newGuideTip"),
+    btnSaveNewGuide: document.getElementById("btnSaveNewGuide"),
+    btnCancelNewGuide: document.getElementById("btnCancelNewGuide"),
+    guideQaList: document.getElementById("guideQaList"),
+    bilingualFilterBtns: document.querySelectorAll("#bilingualFilterGroup [data-bi-filter]"),
+    btnSendBilingualToReader: document.getElementById("btnSendBilingualToReader"),
+    bilingualSearch: document.getElementById("bilingualSearch"),
+    bilingualList: document.getElementById("bilingualList"),
     toast: document.getElementById("toast")
   };
 
@@ -573,6 +603,7 @@
     els.selectionPopover.classList.remove("visible");
     if (viewName !== "reader") {
       els.librarySidebar.classList.add("collapsed");
+      if (viewName === "guide") renderBilingualList();
     } else {
       requestAnimationFrame(() => recalculatePagination());
     }
@@ -942,7 +973,7 @@
     if (!Cloud.getUser()) return;
     clearTimeout(settingsSyncTimer);
     settingsSyncTimer = setTimeout(() => {
-      Cloud.upsertSettings(state.settings);
+      Cloud.upsertSettings(state.settings, state.customGuides || []);
     }, 500);
   }
 
@@ -1008,6 +1039,9 @@
         if (remote.settings) {
           state.settings = { ...state.settings, ...remote.settings };
         }
+        if (Array.isArray(remote.customGuides)) {
+          state.customGuides = remote.customGuides;
+        }
         state.currentArticleId = mergedArticles.some((a) => a.id === prevArticleId)
           ? prevArticleId
           : (mergedArticles[0]?.id || null);
@@ -1017,6 +1051,7 @@
         renderArticleList();
         renderNotes();
         renderTodos();
+        renderGuide();
         renderCurrentArticle();
         if (!silent) showToast("クラウドから最新データを同期しました");
       }
@@ -1190,6 +1225,402 @@
     }
   });
 
+  /* ----- 英会話（通訳ガイドQ&A & 日英対訳まとめ） ----- */
+  function getAllGuideItems() {
+    return [...(state.customGuides || []), ...Guide.DEFAULT_GUIDE_ITEMS];
+  }
+
+  function renderGuide() {
+    renderGuideTags();
+    renderGuideQaList();
+    renderBilingualList();
+  }
+
+  function renderGuideTags() {
+    const items = getAllGuideItems();
+    const tags = ["all", ...new Set(items.map((g) => g.tag).filter(Boolean))];
+    if (!tags.includes(currentGuideTag)) currentGuideTag = "all";
+    els.guideTagFilter.innerHTML = tags
+      .map(
+        (t) =>
+          `<button class="pill-btn ${t === currentGuideTag ? "active" : ""}" data-guide-tag="${Parser.escapeHtml(t)}">${t === "all" ? "すべて" : Parser.escapeHtml(t)}</button>`
+      )
+      .join("");
+
+    els.guideTagFilter.querySelectorAll("[data-guide-tag]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentGuideTag = btn.dataset.guideTag;
+        renderGuideTags();
+        renderGuideQaList();
+      });
+    });
+  }
+
+  function maskClassFor(lang) {
+    if (currentStudyMode === "ja-only" && lang === "en") return " study-mask";
+    if (currentStudyMode === "en-only" && lang === "ja") return " study-mask";
+    return "";
+  }
+
+  function bindMaskReveal(container) {
+    container.querySelectorAll(".study-mask").forEach((el) => {
+      el.addEventListener("click", () => el.classList.toggle("revealed"));
+    });
+  }
+
+  function renderGuideQaList() {
+    const items = getAllGuideItems().filter(
+      (g) => currentGuideTag === "all" || g.tag === currentGuideTag
+    );
+    els.guideQaList.innerHTML = "";
+
+    items.forEach((g) => {
+      const isCustom = String(g.id || "").startsWith("custom-guide-");
+      const card = document.createElement("div");
+      card.className = "guide-card";
+      const phrasesHtml = (g.phrases || [])
+        .map(
+          (p) => `
+          <div class="phrase-row">
+            <div class="phrase-text">
+              <div class="phrase-en${maskClassFor("en")}">${Parser.escapeHtml(p.en)}</div>
+              <div class="phrase-ja${maskClassFor("ja")}">${Parser.escapeHtml(p.ja)}</div>
+            </div>
+            <div class="note-actions">
+              <button class="speak-btn" data-speak="${Parser.escapeHtml(p.en)}">🔊</button>
+              <button class="speak-btn" data-save-phrase-en="${Parser.escapeHtml(p.en)}" data-save-phrase-ja="${Parser.escapeHtml(p.ja)}">＋メモ</button>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      card.innerHTML = `
+        <div class="guide-card-head">
+          <span class="tag-chip">${Parser.escapeHtml(g.tag || "ガイド")}</span>
+          <div class="note-actions">
+            <button class="speak-btn" data-speak="${Parser.escapeHtml(g.answerEn)}">🔊 ガイド回答を聞く</button>
+            ${isCustom ? `<button class="article-delete-btn" data-delete-guide="${g.id}">削除</button>` : ""}
+          </div>
+        </div>
+
+        <div class="guide-bubble tourist">
+          <div class="guide-role">
+            <span>🧳 観光客の質問</span>
+            <button class="speak-btn" data-speak="${Parser.escapeHtml(g.questionEn)}">🔊 質問</button>
+          </div>
+          <div class="guide-en${maskClassFor("en")}">${Parser.escapeHtml(g.questionEn)}</div>
+          <div class="guide-ja${maskClassFor("ja")}">${Parser.escapeHtml(g.questionJa)}</div>
+        </div>
+
+        <div class="guide-bubble host">
+          <div class="guide-role">
+            <span>🎙️ 有能な通訳ガイドの回答</span>
+          </div>
+          <div class="guide-en${maskClassFor("en")}">${Parser.escapeHtml(g.answerEn)}</div>
+          <div class="guide-ja${maskClassFor("ja")}">${Parser.escapeHtml(g.answerJa)}</div>
+        </div>
+
+        ${phrasesHtml ? `<div class="guide-phrases">${phrasesHtml}</div>` : ""}
+        ${g.tip ? `<div class="guide-tip">💡 <strong>会話のコツ：</strong>${Parser.escapeHtml(g.tip)}</div>` : ""}
+      `;
+      els.guideQaList.appendChild(card);
+    });
+
+    bindMaskReveal(els.guideQaList);
+
+    els.guideQaList.querySelectorAll("[data-speak]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!Guide.speakEnglish(btn.dataset.speak, currentSpeechRate)) {
+          showToast("このブラウザは音声読み上げに対応していません");
+        }
+      });
+    });
+
+    els.guideQaList.querySelectorAll("[data-save-phrase-en]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const newNote = {
+          id: "note-" + Date.now(),
+          term: btn.dataset.savePhraseEn,
+          category: "英語フレーズ",
+          meaning: btn.dataset.savePhraseJa || "",
+          sourceTitle: "通訳ガイドQ&A",
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        state.notes.unshift(newNote);
+        Storage.save(state);
+        Cloud.upsertNote(newNote);
+        renderNotes();
+        renderBilingualList();
+        showToast("用語・メモに保存しました");
+      });
+    });
+
+    els.guideQaList.querySelectorAll("[data-delete-guide]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.deleteGuide;
+        if (!confirm("このカスタムQ&Aを削除しますか？")) return;
+        state.customGuides = (state.customGuides || []).filter((g) => g.id !== id);
+        Storage.save(state);
+        syncSettingsDebounced();
+        renderGuide();
+        showToast("Q&Aを削除しました");
+      });
+    });
+  }
+
+  function renderBilingualList() {
+    const allPairs = Guide.buildBilingualSummary(
+      state.articles,
+      state.notes,
+      state.customGuides
+    );
+    if (els.countBilingual) els.countBilingual.textContent = allPairs.length;
+
+    const q = currentBiQuery.trim().toLowerCase();
+    const filtered = allPairs.filter((p) => {
+      if (currentBiFilter !== "all" && p.sourceType !== currentBiFilter) return false;
+      if (!q) return true;
+      return (
+        p.en.toLowerCase().includes(q) ||
+        p.ja.toLowerCase().includes(q) ||
+        (p.sourceLabel || "").toLowerCase().includes(q)
+      );
+    });
+
+    els.bilingualList.innerHTML = "";
+    if (filtered.length === 0) {
+      els.bilingualList.innerHTML = `<div class="card" style="color:var(--text-sub);font-size:13px;">該当する日英対訳が見つかりません。記事に英語と日本語の対訳が含まれていると自動でここにまとまります。</div>`;
+      return;
+    }
+
+    filtered.forEach((pair) => {
+      const card = document.createElement("div");
+      card.className = "bilingual-card";
+      card.innerHTML = `
+        <div class="bilingual-meta">
+          <span class="tag-chip">${Parser.escapeHtml(pair.sourceLabel)}</span>
+          <div class="note-actions">
+            <button class="speak-btn" data-speak="${Parser.escapeHtml(pair.en)}">🔊 発音</button>
+            ${pair.articleId ? `<button class="speak-btn" data-open-bi-article="${pair.articleId}">📖 記事を開く</button>` : ""}
+            <button class="speak-btn" data-save-bi-en="${Parser.escapeHtml(pair.en)}" data-save-bi-ja="${Parser.escapeHtml(pair.ja)}">＋メモ</button>
+          </div>
+        </div>
+        <div class="guide-ja${maskClassFor("ja")}">${Parser.escapeHtml(pair.ja)}</div>
+        <div class="guide-en${maskClassFor("en")}">${Parser.escapeHtml(pair.en)}</div>
+      `;
+      els.bilingualList.appendChild(card);
+    });
+
+    bindMaskReveal(els.bilingualList);
+
+    els.bilingualList.querySelectorAll("[data-speak]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!Guide.speakEnglish(btn.dataset.speak, currentSpeechRate)) {
+          showToast("このブラウザは音声読み上げに対応していません");
+        }
+      });
+    });
+
+    els.bilingualList.querySelectorAll("[data-open-bi-article]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.currentArticleId = btn.dataset.openBiArticle;
+        Storage.save(state);
+        renderArticleList();
+        switchView("reader");
+        renderCurrentArticle();
+      });
+    });
+
+    els.bilingualList.querySelectorAll("[data-save-bi-en]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const newNote = {
+          id: "note-" + Date.now(),
+          term: btn.dataset.saveBiEn,
+          category: "英語フレーズ",
+          meaning: btn.dataset.saveBiJa || "",
+          sourceTitle: "日英対訳まとめ",
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        state.notes.unshift(newNote);
+        Storage.save(state);
+        Cloud.upsertNote(newNote);
+        renderNotes();
+        showToast("用語・メモに保存しました");
+      });
+    });
+  }
+
+  els.guideSubTabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentGuideSubtab = btn.dataset.guideSubtab;
+      els.guideSubTabBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      els.guidePanelQa.style.display = currentGuideSubtab === "qa" ? "flex" : "none";
+      els.guidePanelBilingual.style.display = currentGuideSubtab === "bilingual" ? "flex" : "none";
+      if (currentGuideSubtab === "bilingual") renderBilingualList();
+    });
+  });
+
+  els.studyModeBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentStudyMode = btn.dataset.studyMode;
+      els.studyModeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      renderGuideQaList();
+      renderBilingualList();
+    });
+  });
+
+  els.speechRateBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentSpeechRate = Number(btn.dataset.speechRate || 0.98);
+      els.speechRateBtns.forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  els.btnStopSpeech.addEventListener("click", () => Guide.stopSpeaking());
+
+  els.btnToggleAddGuide.addEventListener("click", () => {
+    const visible = els.addGuideForm.style.display !== "none";
+    els.addGuideForm.style.display = visible ? "none" : "block";
+  });
+
+  els.btnCancelNewGuide.addEventListener("click", () => {
+    els.addGuideForm.style.display = "none";
+  });
+
+  els.btnSaveNewGuide.addEventListener("click", () => {
+    const qEn = els.newGuideQEn.value.trim();
+    const aEn = els.newGuideAEn.value.trim();
+    if (!qEn || !aEn) {
+      showToast("質問（英語）と回答（英語）を入力してください");
+      return;
+    }
+    state.customGuides = state.customGuides || [];
+    state.customGuides.unshift({
+      id: "custom-guide-" + Date.now(),
+      tag: els.newGuideTag.value.trim() || "オリジナル",
+      questionEn: qEn,
+      questionJa: els.newGuideQJa.value.trim() || "（日本語訳未入力）",
+      answerEn: aEn,
+      answerJa: els.newGuideAJa.value.trim() || "（日本語訳未入力）",
+      phrases: [],
+      tip: els.newGuideTip.value.trim()
+    });
+    Storage.save(state);
+    syncSettingsDebounced();
+    els.newGuideTag.value = "";
+    els.newGuideQEn.value = "";
+    els.newGuideQJa.value = "";
+    els.newGuideAEn.value = "";
+    els.newGuideAJa.value = "";
+    els.newGuideTip.value = "";
+    els.addGuideForm.style.display = "none";
+    renderGuide();
+    showToast("通訳ガイドQ&Aを追加しました");
+  });
+
+  els.bilingualFilterBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentBiFilter = btn.dataset.biFilter;
+      els.bilingualFilterBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      renderBilingualList();
+    });
+  });
+
+  els.bilingualSearch.addEventListener("input", () => {
+    currentBiQuery = els.bilingualSearch.value;
+    renderBilingualList();
+  });
+
+  // 通訳ガイド集を1本のリーダー記事として保存（Kindle風に見開き読書できる）
+  els.btnSendGuideToReader.addEventListener("click", () => {
+    const items = getAllGuideItems();
+    const today = new Date().toISOString().slice(0, 10);
+    const md = [
+      "# 有能な通訳ガイドのユニーク英会話Q&A集",
+      "",
+      "> 外国人観光客からの定番の質問に、ユーモアと知性で返す通訳ガイドの回答集です。気になったフレーズは選択してハイライトや用語メモへ保存できます。",
+      ""
+    ];
+    items.forEach((g, idx) => {
+      md.push(`## ${idx + 1}. [${g.tag}] ${g.questionJa}`);
+      md.push(`> **Tourist**: ${g.questionEn}`);
+      md.push("");
+      md.push(`**Guide**: ${g.answerEn}`);
+      md.push("");
+      md.push(`**日本語訳**: ${g.answerJa}`);
+      if (g.phrases?.length) {
+        md.push("");
+        md.push("| 使える英語表現 | 意味 |");
+        md.push("|---|---|");
+        g.phrases.forEach((p) => md.push(`| ${p.en} | ${p.ja} |`));
+      }
+      if (g.tip) {
+        md.push("");
+        md.push(`> 💡 **コツ**: ${g.tip}`);
+      }
+      md.push("");
+      md.push("---");
+      md.push("");
+    });
+
+    const newArticle = {
+      id: "art-guide-" + Date.now(),
+      title: "有能な通訳ガイドのユニーク英会話Q&A集",
+      createdAt: today,
+      markdown: md.join("\n"),
+      highlights: [],
+      progress: 0,
+      source: "guide"
+    };
+    state.articles.unshift(newArticle);
+    state.currentArticleId = newArticle.id;
+    Storage.save(state);
+    Cloud.upsertArticle(newArticle);
+    renderArticleList();
+    renderBilingualList();
+    switchView("reader");
+    renderCurrentArticle(0);
+    showToast("通訳ガイドQ&A集をリーダー記事に追加しました");
+  });
+
+  // 日英対訳まとめを1本のリーダー記事（見やすい表形式）として保存
+  els.btnSendBilingualToReader.addEventListener("click", () => {
+    const pairs = Guide.buildBilingualSummary(state.articles, state.notes, state.customGuides);
+    const today = new Date().toISOString().slice(0, 10);
+    const md = [
+      `# 日英対訳まとめ（${today}）`,
+      "",
+      `> 保存済み記事・通訳ガイド・用語メモからまとめた全 ${pairs.length} 件の日英対訳です。`,
+      "",
+      "| 日本語 | 英訳 | 出典 |",
+      "|---|---|---|"
+    ];
+    pairs.forEach((p) => {
+      const ja = p.ja.replace(/\|/g, "／").replace(/\n/g, " ");
+      const en = p.en.replace(/\|/g, "／").replace(/\n/g, " ");
+      const src = (p.sourceLabel || "").replace(/\|/g, "／").slice(0, 20);
+      md.push(`| ${ja} | ${en} | ${src} |`);
+    });
+
+    const newArticle = {
+      id: "art-bilingual-" + Date.now(),
+      title: `日英対訳まとめ（${today}）`,
+      createdAt: today,
+      markdown: md.join("\n"),
+      highlights: [],
+      progress: 0,
+      source: "bilingual"
+    };
+    state.articles.unshift(newArticle);
+    state.currentArticleId = newArticle.id;
+    Storage.save(state);
+    Cloud.upsertArticle(newArticle);
+    renderArticleList();
+    switchView("reader");
+    renderCurrentArticle(0);
+    showToast("日英対訳まとめをリーダー記事に追加しました");
+  });
+
   /* ----- Service Worker 登録（HTTPS / ローカルサーバー時のみ） ----- */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
     window.addEventListener("load", () => {
@@ -1204,5 +1635,6 @@
   renderArticleList();
   renderNotes();
   renderTodos();
+  renderGuide();
   renderCurrentArticle();
 })(window);
