@@ -1458,7 +1458,7 @@
 
       const detailsBlock = extraCount > 0
         ? `
-        <details class="guide-study-details">
+        <details class="guide-study-details" ${pair.sourceType === "article" ? "open" : ""}>
           <summary><span>📚 単語・構文・文法解説（${extraCount}件）</span><span>▾</span></summary>
           ${vocabHtml ? `<div class="study-section-label">📘 重要単語・熟語 (${vocabList.length})</div><div class="guide-phrases">${vocabHtml}</div>` : ""}
           ${grammarHtml ? `<div class="study-section-label">🧩 構文・文法ポイント (${grammarList.length})</div><div class="guide-phrases">${grammarHtml}</div>` : ""}

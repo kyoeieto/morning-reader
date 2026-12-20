@@ -546,15 +546,97 @@
     }
   ];
 
-  /* ----- 厳密な言語判定（記号・中黒「・」だけの誤判定を完全防止） ----- */
+  /* ----- 記事内の英文から重要語彙・構文を自動検出する内蔵ミニ辞典 ----- */
+  const AUTO_GLOSSARY = [
+    { re: /\bin terms of\b/i, en: "in terms of ~", ja: "〜の観点から、〜の点では", type: "grammar", detail: "話題の切り口を指定する超頻出の重要熟語。" },
+    { re: /\brather than\b/i, en: "A rather than B", ja: "BというよりむしろA", type: "grammar", detail: "2つの要素を対比して優先側を強調する構文。" },
+    { re: /\binstead of\b/i, en: "instead of ~", ja: "〜の代わりに", type: "grammar", detail: "後ろに名詞または動名詞（~ing）を取ります。" },
+    { re: /\beven though\b/i, en: "even though S + V", ja: "たとえ〜だとしても、〜にもかかわらず", type: "grammar", detail: "事実を受け入れつつ逆接へつなぐ接続詞。" },
+    { re: /\bdespite\b/i, en: "despite + 名詞", ja: "〜にもかかわらず", type: "grammar", detail: "although と違い、後ろは文ではなく名詞・動名詞を取ります（of は不要）。" },
+    { re: /\balthough\b/i, en: "although S + V", ja: "〜だけれども", type: "grammar", detail: "譲歩の接続詞。後ろに主語＋動詞の文が来ます。" },
+    { re: /\bregardless of\b/i, en: "regardless of ~", ja: "〜に関係なく、〜を問わず", type: "grammar", detail: "条件に左右されないことを表すフォーマル表現。" },
+    { re: /\bin order to\b/i, en: "in order to + 動詞", ja: "〜するために（目的）", type: "grammar", detail: "to不定詞の目的用法を明確にする表現。" },
+    { re: /\bas a result\b/i, en: "as a result (of ~)", ja: "（〜の）結果として", type: "grammar", detail: "原因から結果へつなぐ論理マーカー。" },
+    { re: /\bdue to\b/i, en: "due to ~", ja: "〜が原因で、〜のおかげで", type: "grammar", detail: "because of よりやや硬く、ニュースやビジネスで頻出。" },
+    { re: /\baccording to\b/i, en: "according to ~", ja: "〜によると", type: "grammar", detail: "情報源や統計を引用する定番表現。" },
+    { re: /\bcompared to\b|\bcompared with\b/i, en: "compared to / with ~", ja: "〜と比べて", type: "grammar", detail: "分詞構文が慣用化した比較表現。" },
+    { re: /\btend to\b/i, en: "tend to + 動詞", ja: "〜する傾向がある", type: "grammar", detail: "断定を避けて一般傾向を述べる上品な構文。" },
+    { re: /\bused to\b/i, en: "used to + 動詞", ja: "以前はよく〜したものだ", type: "grammar", detail: "過去と現在の対比（今は違う）を含みます。" },
+    { re: /\bbe supposed to\b/i, en: "be supposed to + 動詞", ja: "〜することになっている、〜すべきだ", type: "grammar", detail: "ルール・予定・期待を表す超重要表現。" },
+    { re: /\bend up\b/i, en: "end up ~ing", ja: "結局〜することになる", type: "grammar", detail: "予想外の結末や成り行きを表す頻出熟語。" },
+    { re: /\bturn out\b/i, en: "turn out (to be) ~", ja: "〜だと判明する、結局〜になる", type: "grammar", detail: "結果的に分かった事実を伝える構文。" },
+    { re: /\bmake sure\b/i, en: "make sure (that) ~", ja: "必ず〜するようにする、確認する", type: "grammar", detail: "会話・実務ともに必須の表現。" },
+    { re: /\bdesigned to\b/i, en: "be designed to + 動詞", ja: "〜するように設計されている", type: "grammar", detail: "AI・製品・制度の目的を説明するニュース定番構文。" },
+    { re: /\bwhether\b/i, en: "whether A or B", ja: "AかBかどうか／AであれBであれ", type: "grammar", detail: "if よりフォーマルで、主語の位置にも置ける接続詞。" },
+    { re: /\bmeanwhile\b/i, en: "meanwhile", ja: "その一方で、同時に", type: "vocab", detail: "別の動きや対比を切り出すニュース頻出副詞。" },
+    { re: /\bhowever\b/i, en: "however", ja: "しかしながら、一方で", type: "vocab", detail: "文頭・文中で逆接を示す重要副詞。" },
+    { re: /\btherefore\b/i, en: "therefore", ja: "したがって、それゆえに", type: "vocab", detail: "論理的な結論を導くフォーマルな副詞。" },
+    { re: /\bsignificantly\b/i, en: "significantly", ja: "大幅に、著しく", type: "vocab", detail: "a lot の知的・ビジネス版（significant = 重要な・大きな）。" },
+    { re: /\bcrucial\b/i, en: "crucial", ja: "極めて重要な、決定的な", type: "vocab", detail: "important よりずっと切迫感・決定打の重みがある語。" },
+    { re: /\befficient\b|\befficiency\b/i, en: "efficient / efficiency", ja: "効率的な／効率性", type: "vocab", detail: "AI・生産性ニュースの最重要語彙。" },
+    { re: /\binevitable\b/i, en: "inevitable", ja: "避けられない、必然の", type: "vocab", detail: "技術トレンドなどを語るときに頻出する上級語彙。" },
+    { re: /\bsustainable\b/i, en: "sustainable", ja: "持続可能な", type: "vocab", detail: "sustain（維持する）+ -able。" },
+    { re: /\bperspective\b/i, en: "perspective", ja: "視点、ものの見方", type: "vocab", detail: "from a different perspective =「別の視点から」。" },
+    { re: /\bcontext\b/i, en: "context", ja: "文脈、背景状況", type: "vocab", detail: "AIのコンテキストにも日常の「前後の文脈」にも必須。" },
+    { re: /\bapproach\b/i, en: "approach", ja: "取り組み方、アプローチ、近づく", type: "vocab", detail: "名詞・動詞どちらも頻出。" },
+    { re: /\bimpact\b/i, en: "impact", ja: "影響、衝撃（を与える）", type: "vocab", detail: "have an impact on ~ =「〜に影響を与える」。" },
+    { re: /\bassume\b/i, en: "assume", ja: "〜だと思い込む、前提とする", type: "vocab", detail: "根拠なく仮定・決めつけをするニュアンス。" },
+    { re: /\bimply\b|\bimplies\b/i, en: "imply", ja: "暗に意味する、ほのめかす", type: "vocab", detail: "言葉にせず間接的に示す重要動詞。" },
+    { re: /\bshift\b|\bshifting\b/i, en: "shift", ja: "移行する、変化（する）", type: "vocab", detail: "shift from A to B =「AからBへ移行する」。" },
+    { re: /\benable\b|\benables\b/i, en: "enable A to do", ja: "Aが〜できるようにする", type: "grammar", detail: "無生物主語でよく使われる（AI enables us to...）。" },
+    { re: /\bensure\b|\bensures\b/i, en: "ensure", ja: "〜を確実にする、保証する", type: "vocab", detail: "make sure のフォーマル版。" },
+    { re: /\brequire\b|\brequires\b/i, en: "require", ja: "〜を必要とする、要求する", type: "vocab", detail: "need より客観的・フォーマルな動詞。" },
+    { re: /\bdemonstrate\b/i, en: "demonstrate", ja: "実証する、はっきり示す", type: "vocab", detail: "show より証拠・実例を伴う説得力のある語。" },
+    { re: /\benhance\b/i, en: "enhance", ja: "（質・価値を）高める、強化する", type: "vocab", detail: "improve より「すでに良いものをさらに磨く」感覚。" },
+    { re: /\btransform\b/i, en: "transform", ja: "一変させる、大きく変革する", type: "vocab", detail: "change より構造ごと大きく変わるニュアンス。" },
+    { re: /\badopt\b|\badoption\b/i, en: "adopt / adoption", ja: "採用する、導入する／導入", type: "vocab", detail: "adapt（適応する）とのスペル混同に注意！" },
+    { re: /\bintegrate\b|\bintegration\b/i, en: "integrate", ja: "統合する、組み込む", type: "vocab", detail: "AIツールやシステムの連携記事で超頻出。" },
+    { re: /\bleverage\b/i, en: "leverage", ja: "〜を最大限に活かす、てこ入れする", type: "vocab", detail: "use のビジネス上級表現。" },
+    { re: /\bimplement\b/i, en: "implement", ja: "実装する、実行に移す", type: "vocab", detail: "計画や仕組みを現実の形にする動詞。" },
+    { re: /\boptimize\b/i, en: "optimize", ja: "最適化する", type: "vocab", detail: "最も効率よい状態に整える。" },
+    { re: /\brely on\b|\brelies on\b/i, en: "rely on ~", ja: "〜に頼る、依存する", type: "vocab", detail: "depend on より「信頼して任せる」ニュアンスも。" },
+    { re: /\blead to\b|\bleads to\b/i, en: "lead to ~", ja: "〜につながる、〜を引き起こす", type: "vocab", detail: "因果関係をスッキリ表す必須熟語。" },
+    { re: /\bdeal with\b/i, en: "deal with ~", ja: "〜に対処する、扱う", type: "vocab", detail: "問題や課題に向き合って処理する表現。" },
+    { re: /\bfigure out\b/i, en: "figure out ~", ja: "〜を理解する、答えを見つけ出す", type: "vocab", detail: "考えて納得・解決する口語定番熟語。" },
+    { re: /\bcome up with\b/i, en: "come up with ~", ja: "（アイデア・案を）思いつく", type: "vocab", detail: "会話・ビジネスともに超頻出。" },
+    { re: /\btake advantage of\b/i, en: "take advantage of ~", ja: "〜をうまく活用する", type: "vocab", detail: "チャンスや仕組みを活かす定番熟語。" },
+    { re: /\bkeep track of\b/i, en: "keep track of ~", ja: "〜を把握し続ける、記録して追う", type: "vocab", detail: "情報や進捗を見失わず追いかける表現。" },
+    { re: /\bpoint out\b/i, en: "point out ~", ja: "〜を指摘する", type: "vocab", detail: "ニュースや議論で頻出の句動詞。" },
+    { re: /\bbreak down\b/i, en: "break down ~", ja: "〜を分解する、わかりやすくかみ砕く", type: "vocab", detail: "複雑な話を小分けにして説明するときに使います。" }
+  ];
+
+  function detectAutoStudyNotes(enText) {
+    const vocab = [];
+    const grammar = [];
+    const text = String(enText || "");
+    for (const entry of AUTO_GLOSSARY) {
+      if (entry.re.test(text)) {
+        if (entry.type === "grammar") {
+          grammar.push({ pattern: `${entry.en}（${entry.ja}）`, detail: entry.detail });
+        } else {
+          vocab.push({ en: entry.en, ja: entry.ja, detail: entry.detail });
+        }
+      }
+    }
+    return { vocab: vocab.slice(0, 6), grammar: grammar.slice(0, 4) };
+  }
+
+  /* ----- 厳密な言語判定（記号・見出しラベルだけの誤判定を完全防止） ----- */
+  const LABEL_ONLY_JA_RE = /^(?:日本語訳?|和訳|訳|意味|意味・ニュアンス|解説|ポイント|文法|構文|メモ|出典|備考|英語|英訳|例文|表現|語彙|単語|熟語)[：:・\s]*$/;
+  const HEADER_ONLY_EN_RE = /^(?:english|en|phrase|expression|term|word|sentence|example|original|translation|meaning|japanese|jp|note|notes|source)[：:\s]*$/i;
+  const JA_STANDALONE_LABEL_RE = /^(?:>\s*)?(?:#{1,4}\s*)?(?:\*\*)?(?:日本語訳?|和訳|訳|意味)(?:\*\*)?[：:\s]*$/;
+  const EN_STANDALONE_LABEL_RE = /^(?:>\s*)?(?:#{1,4}\s*)?(?:\*\*)?(?:英語|英訳|英文|例文|English|EN)(?:\*\*)?[：:\s]*$/i;
+  const NOTE_STANDALONE_LABEL_RE = /^(?:>\s*)?(?:#{1,4}\s*)?(?:\*\*)?(?:解説|ポイント|文法|構文|単語|語彙|熟語|単語・解説|語彙・解説|文法・構文|コツ)(?:\*\*)?[：:\s]*$/;
+
   function countRealJapaneseChars(str) {
-    // ひらがな・カタカナ本体・漢字のみ（中黒・長音符・句読点・全角記号はカウントしない）
     const matches = String(str || "").match(/[\u3041-\u3096\u30a1-\u30fa\u4e00-\u9faf]/g);
     return matches ? matches.length : 0;
   }
 
   function hasRealJapanese(str) {
-    return countRealJapaneseChars(str) >= 2;
+    const clean = String(str || "").trim();
+    if (!clean || LABEL_ONLY_JA_RE.test(clean)) return false;
+    return countRealJapaneseChars(clean) >= 2;
   }
 
   function countEnglishWords(str) {
@@ -567,21 +649,21 @@
   }
 
   function isMostlyEnglish(str) {
-    const enWords = countEnglishWords(str);
-    const jaChars = countRealJapaneseChars(str);
+    const clean = String(str || "").trim();
+    if (!clean || HEADER_ONLY_EN_RE.test(clean)) return false;
+    const enWords = countEnglishWords(clean);
+    const jaChars = countRealJapaneseChars(clean);
     return enWords >= 1 && jaChars === 0;
   }
 
   function isValidBilingualPair(en, ja) {
     if (!en || !ja) return false;
     if (en === ja) return false;
-    // 英語側：英単語が1語以上あり、日本語が混ざっていないこと
+    if (HEADER_ONLY_EN_RE.test(en) || LABEL_ONLY_JA_RE.test(ja)) return false;
     if (!isMostlyEnglish(en)) return false;
-    // 日本語側：本物の日本語文字がしっかり含まれており、英語文の誤認でないこと
     const jaChars = countRealJapaneseChars(ja);
     const jaEnWords = countEnglishWords(ja);
     if (jaChars < 2) return false;
-    // 長い英文に日本語が数文字混ざっただけの行を除外
     if (jaEnWords >= 4 && jaChars < jaEnWords * 2) return false;
     if (ja === "（日本語訳未入力）" || ja === "（メモ未入力）") return false;
     return true;
@@ -598,11 +680,23 @@
       .trim();
   }
 
-  /* ----- 既存記事から日本語・英語の対訳ペアを厳密に抽出 ----- */
+  function nextNonEmptyIndex(lines, startIdx) {
+    for (let j = startIdx; j < lines.length; j++) {
+      if (lines[j].trim()) return j;
+    }
+    return -1;
+  }
+
+  function isTableSepLine(line) {
+    return /^\|?[\s:-]+\|[\s|:-]+$/.test(String(line || "").trim());
+  }
+
+  /* ----- 既存記事から日本語・英語の対訳ペア＋直後の解説を厳密に抽出 ----- */
   function extractPairsFromArticle(article) {
-    // 初期サンプル記事や自動生成されたガイド/対訳記事は除外（重複・不要サンプル防止）
     if (!article || article.id === "sample-1") return [];
     if (article.source === "guide" || article.source === "bilingual") return [];
+    // 初期サンプルMarkdownから作成された記事も除外
+    if (String(article.title || "").includes("（サンプル）")) return [];
 
     const pairs = [];
     const seen = new Set();
@@ -613,10 +707,14 @@
       const key = `${cleanEn}__${cleanJa}`;
       if (seen.has(key)) return;
       seen.add(key);
+
+      const auto = detectAutoStudyNotes(cleanEn);
       pairs.push({
         en: cleanEn,
         ja: cleanJa,
         detail: stripMarkdown(detail),
+        vocab: auto.vocab,
+        grammar: auto.grammar,
         sourceType: "article",
         sourceLabel: article.title || "保存した記事",
         articleId: article.id
@@ -626,79 +724,198 @@
     const lines = String(article.markdown || "").replace(/\r\n/g, "\n").split("\n");
     let pendingHeadingEn = "";
 
+    // 直後に続く「解説・ポイント・単語」行を拾うヘルパー
+    const collectFollowingNote = (startIdx) => {
+      const idx = nextNonEmptyIndex(lines, startIdx);
+      if (idx === -1) return { detail: "", nextIdx: startIdx - 1 };
+      const line = lines[idx].trim();
+
+      const inlineNote = line.match(/^(?:>\s*)?(?:\*\*)?(?:解説|ポイント|文法|構文|単語|語彙|コツ|ニュアンス)(?:\*\*)?[：:]\s*(.+)$/);
+      if (inlineNote) {
+        return { detail: inlineNote[1], nextIdx: idx };
+      }
+
+      if (NOTE_STANDALONE_LABEL_RE.test(line)) {
+        const collected = [];
+        let cursor = idx + 1;
+        while (cursor < lines.length && collected.length < 4) {
+          const t = lines[cursor].trim();
+          if (!t) {
+            if (collected.length > 0) break;
+            cursor++;
+            continue;
+          }
+          if (/^#{1,4}\s/.test(t) || /^---+$/.test(t)) break;
+          if (JA_STANDALONE_LABEL_RE.test(t) || EN_STANDALONE_LABEL_RE.test(t)) break;
+          collected.push(stripMarkdown(t));
+          cursor++;
+        }
+        if (collected.length > 0) {
+          return { detail: collected.join(" / "), nextIdx: cursor - 1 };
+        }
+      }
+      return { detail: "", nextIdx: startIdx - 1 };
+    };
+
     for (let i = 0; i < lines.length; i++) {
       const raw = lines[i].trim();
       if (!raw) continue;
 
-      // 1) Markdown テーブル行（英語列＋日本語列が明確にある行のみ）
-      if (raw.includes("|") && !/^\|?[\s:-]+\|[\s|:-]+$/.test(raw)) {
+      // 1) Markdown テーブル行（ヘッダー行＝次行が区切り線ならスキップ！）
+      if (raw.includes("|")) {
+        if (isTableSepLine(raw)) continue;
+        if (i + 1 < lines.length && isTableSepLine(lines[i + 1])) {
+          i++; // ヘッダー行と区切り行を両方スキップ
+          continue;
+        }
         const cells = raw.replace(/^\||\|$/g, "").split("|").map((c) => stripMarkdown(c));
         if (cells.length >= 2) {
           const enCell = cells.find((c) => isMostlyEnglish(c));
           const jaCell = cells.find((c) => hasRealJapanese(c) && c !== enCell);
-          const extraCell = cells.find((c) => c && c !== enCell && c !== jaCell);
+          const extraCell = cells.find((c) => c && c !== enCell && c !== jaCell && !LABEL_ONLY_JA_RE.test(c));
           if (enCell && jaCell) {
             addPair(enCell, jaCell, extraCell || "");
             continue;
           }
         }
+        continue;
       }
 
-      // 2) 英語見出し（例: ### 1) hit the ground running）
+      // 2) 「英語」「英文」単独ラベル行 → 次の非空行を英語として読む
+      if (EN_STANDALONE_LABEL_RE.test(raw)) {
+        const enIdx = nextNonEmptyIndex(lines, i + 1);
+        if (enIdx !== -1) {
+          const enCandidate = stripMarkdown(lines[enIdx]);
+          if (isMostlyEnglish(enCandidate)) {
+            const afterEn = nextNonEmptyIndex(lines, enIdx + 1);
+            if (afterEn !== -1) {
+              const afterLine = lines[afterEn].trim();
+              if (JA_STANDALONE_LABEL_RE.test(afterLine)) {
+                const jaIdx = nextNonEmptyIndex(lines, afterEn + 1);
+                if (jaIdx !== -1 && hasRealJapanese(stripMarkdown(lines[jaIdx]))) {
+                  const noteInfo = collectFollowingNote(jaIdx + 1);
+                  addPair(enCandidate, lines[jaIdx], noteInfo.detail);
+                  i = Math.max(jaIdx, noteInfo.nextIdx);
+                  continue;
+                }
+              } else {
+                const jaLab = afterLine.match(/^(?:>\s*)?(?:\*\*)?(?:日本語訳?|和訳|訳|意味)(?:\*\*)?[：:]\s*(.+)$/);
+                if (jaLab && hasRealJapanese(stripMarkdown(jaLab[1]))) {
+                  const noteInfo = collectFollowingNote(afterEn + 1);
+                  addPair(enCandidate, jaLab[1], noteInfo.detail);
+                  i = Math.max(afterEn, noteInfo.nextIdx);
+                  continue;
+                }
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      // 3) 英語見出し（例: ### 1) hit the ground running）
       if (/^#{2,4}\s+/.test(raw)) {
         const headingText = stripMarkdown(raw);
         pendingHeadingEn = isMostlyEnglish(headingText) ? headingText : "";
         continue;
       }
 
-      // 3) 「意味：」「日本語：」「訳：」などのラベル行（英語見出し直下のみ紐づけ）
+      // 4) 「意味：」「日本語訳：」「和訳：」などのラベル行（英語見出し直下のみ紐づけ）
       const jaLabel = raw.match(/^(?:>\s*)?(?:\*\*)?(?:意味|日本語訳?|和訳|訳)(?:\*\*)?[：:]\s*(.+)$/);
       if (jaLabel) {
         const jaText = stripMarkdown(jaLabel[1]);
         if (hasRealJapanese(jaText) && pendingHeadingEn) {
-          addPair(pendingHeadingEn, jaText);
+          const noteInfo = collectFollowingNote(i + 1);
+          addPair(pendingHeadingEn, jaText, noteInfo.detail);
           pendingHeadingEn = "";
+          if (noteInfo.nextIdx > i) i = noteInfo.nextIdx;
         }
         continue;
       }
 
-      // 4) 「例文：」「英語：」「EN：」などのラベル行（必ず直後に日本語訳があるか、同行に訳がある場合のみ）
-      const enLabel = raw.match(/^(?:>\s*)?(?:\*\*)?(?:例文|英語|英訳|EN|English|表現)(?:\*\*)?[：:]\s*(.+)$/i);
+      // 5) 「例文：」「英語：」「EN：」などのラベル行
+      const enLabel = raw.match(/^(?:>\s*)?(?:\*\*)?(?:例文|英語|英訳|英文|EN|English|表現)(?:\*\*)?[：:]\s*(.+)$/i);
       if (enLabel) {
         const enText = stripMarkdown(enLabel[1]);
-        const nextRaw = (lines[i + 1] || "").trim();
-        const nextJaLabel = nextRaw.match(/^(?:>\s*)?(?:\*\*)?(?:訳|日本語訳?|和訳|意味)(?:\*\*)?[：:]\s*(.+)$/);
-        if (nextJaLabel) {
-          const noteRaw = (lines[i + 2] || "").trim();
-          const noteMatch = noteRaw.match(/^(?:>\s*)?(?:\*\*)?(?:解説|ポイント|文法|構文|コツ)(?:\*\*)?[：:]\s*(.+)$/);
-          addPair(enText, nextJaLabel[1], noteMatch ? noteMatch[1] : "");
-          i += noteMatch ? 2 : 1;
-        } else if (hasRealJapanese(enText) && hasEnglishWords(enText)) {
+        const nextIdx = nextNonEmptyIndex(lines, i + 1);
+        if (nextIdx !== -1) {
+          const nextRaw = lines[nextIdx].trim();
+          const nextJaLabel = nextRaw.match(/^(?:>\s*)?(?:\*\*)?(?:訳|日本語訳?|和訳|意味)(?:\*\*)?[：:]\s*(.+)$/);
+          if (nextJaLabel && hasRealJapanese(stripMarkdown(nextJaLabel[1]))) {
+            const noteInfo = collectFollowingNote(nextIdx + 1);
+            addPair(enText, nextJaLabel[1], noteInfo.detail);
+            i = Math.max(nextIdx, noteInfo.nextIdx);
+            continue;
+          }
+          if (JA_STANDALONE_LABEL_RE.test(nextRaw)) {
+            const jaBodyIdx = nextNonEmptyIndex(lines, nextIdx + 1);
+            if (jaBodyIdx !== -1 && hasRealJapanese(stripMarkdown(lines[jaBodyIdx]))) {
+              const noteInfo = collectFollowingNote(jaBodyIdx + 1);
+              addPair(enText, lines[jaBodyIdx], noteInfo.detail);
+              i = Math.max(jaBodyIdx, noteInfo.nextIdx);
+              continue;
+            }
+          }
+        }
+        if (hasRealJapanese(enText) && hasEnglishWords(enText)) {
           const split = enText.match(/^([A-Za-z0-9\s'".,!?~—\-]+)[（(／/](.+?)[）)]?$/);
           if (split) addPair(split[1], split[2]);
         }
         continue;
       }
 
-      // 5) 1行の中に「英語 — 日本語」があるパターン
+      // 6) 1行の中に「英語 — 日本語」があるパターン
       const inlinePair = stripMarkdown(raw).match(/^([A-Za-z][A-Za-z0-9\s'".,!?~'\-]{2,})\s*(?:—|–|：|:|\s-\s)\s*(.+)$/);
       if (inlinePair && isValidBilingualPair(inlinePair[1], inlinePair[2])) {
         addPair(inlinePair[1], inlinePair[2]);
         continue;
       }
 
-      // 6) 英語だけの行の直後に日本語の行が続くパターン
+      // 7) 英語だけの行の直後に「日本語訳」ラベル行→本文、または直接日本語訳本文が続くパターン
       const cleanCur = stripMarkdown(raw);
-      const cleanNext = stripMarkdown(lines[i + 1] || "");
-      if (
-        cleanCur.length >= 8 &&
-        countEnglishWords(cleanCur) >= 2 &&
-        isMostlyEnglish(cleanCur) &&
-        hasRealJapanese(cleanNext) &&
-        !/^#{1,4}\s/.test(lines[i + 1] || "")
-      ) {
-        addPair(cleanCur, cleanNext);
-        i++;
+      if (cleanCur.length >= 8 && countEnglishWords(cleanCur) >= 2 && isMostlyEnglish(cleanCur)) {
+        const nextIdx = nextNonEmptyIndex(lines, i + 1);
+        if (nextIdx !== -1 && nextIdx <= i + 2) {
+          const nextRaw = lines[nextIdx].trim();
+
+          // 直後が「日本語訳」だけのラベル行なら、そのさらに次の行を日本語訳として取得！
+          if (JA_STANDALONE_LABEL_RE.test(nextRaw)) {
+            const jaBodyIdx = nextNonEmptyIndex(lines, nextIdx + 1);
+            if (jaBodyIdx !== -1 && jaBodyIdx <= nextIdx + 2) {
+              const jaBody = stripMarkdown(lines[jaBodyIdx]);
+              if (hasRealJapanese(jaBody) && !/^#{1,4}\s/.test(lines[jaBodyIdx].trim())) {
+                const noteInfo = collectFollowingNote(jaBodyIdx + 1);
+                addPair(cleanCur, jaBody, noteInfo.detail);
+                i = Math.max(jaBodyIdx, noteInfo.nextIdx);
+                continue;
+              }
+            }
+            continue;
+          }
+
+          // 直後が「日本語訳：〇〇」形式
+          const nextJaLab = nextRaw.match(/^(?:>\s*)?(?:\*\*)?(?:日本語訳?|和訳|訳|意味)(?:\*\*)?[：:]\s*(.+)$/);
+          if (nextJaLab && hasRealJapanese(stripMarkdown(nextJaLab[1]))) {
+            const noteInfo = collectFollowingNote(nextIdx + 1);
+            addPair(cleanCur, nextJaLab[1], noteInfo.detail);
+            i = Math.max(nextIdx, noteInfo.nextIdx);
+            continue;
+          }
+
+          // 直後がそのまま日本語訳の行（見出し・ラベル行を除く）
+          const cleanNext = stripMarkdown(nextRaw);
+          if (
+            nextIdx === i + 1 &&
+            hasRealJapanese(cleanNext) &&
+            !NOTE_STANDALONE_LABEL_RE.test(nextRaw) &&
+            !/^#{1,4}\s/.test(nextRaw)
+          ) {
+            const noteInfo = collectFollowingNote(nextIdx + 1);
+            addPair(cleanCur, cleanNext, noteInfo.detail);
+            i = Math.max(nextIdx, noteInfo.nextIdx);
+            continue;
+          }
+        }
       }
     }
 
