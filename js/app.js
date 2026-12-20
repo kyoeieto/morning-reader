@@ -1124,26 +1124,47 @@
     ].join("\r\n");
   }
 
-  function openCalendarForTodo(todo) {
+  async function openCalendarForTodo(todo) {
     const ua = navigator.userAgent || "";
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
 
     if (isIOS) {
-      // iPhone / iPad：iOS標準カレンダー（通知付き・Apple Watch連動）を直接開く
       const ics = buildIcsContent(todo);
-      const dataUrl = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+      const filename = `morning-reader-${todo.id}.ics`;
+
+      // 1. iOS Safari / ホーム画面PWA で最も確実な Web Share API（共有シート→カレンダーへ追加）
+      try {
+        const file = new File([ics], filename, { type: "text/calendar" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: todo.title,
+            files: [file]
+          });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return; // ユーザーが共有シートを閉じただけ
+        console.warn("Web Share failed, falling back:", err);
+      }
+
+      // 2. フォールバック：Blob URL ダウンロード
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = dataUrl;
+      a.href = url;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      showToast("iPhoneカレンダーの追加画面を開きます（通知つき）");
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+      showToast("カレンダー用ファイルをダウンロードします（開いて「追加」を押してください）");
       return;
     }
 
     if (isMac) {
-      // Mac：通知付き .ics を保存（開くと標準カレンダーへ登録されiCloud経由でApple Watchにも同期）
       const ics = buildIcsContent(todo);
       const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
