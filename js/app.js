@@ -1424,17 +1424,67 @@
     filtered.forEach((pair) => {
       const card = document.createElement("div");
       card.className = "bilingual-card";
+
+      const vocabList = pair.vocab || [];
+      const grammarList = pair.grammar || [];
+      const extraCount = vocabList.length + grammarList.length;
+
+      const vocabHtml = vocabList
+        .map(
+          (v) => `
+          <div class="phrase-row">
+            <div class="phrase-text">
+              <div class="phrase-en">${Parser.escapeHtml(v.en)}</div>
+              <div class="phrase-ja">${Parser.escapeHtml(v.ja)}</div>
+              ${v.detail ? `<div class="phrase-detail">${Parser.escapeHtml(v.detail)}</div>` : ""}
+            </div>
+            <div class="note-actions">
+              <button class="speak-btn" data-speak="${Parser.escapeHtml(v.en)}">🔊</button>
+              <button class="speak-btn" data-save-bi-en="${Parser.escapeHtml(v.en)}" data-save-bi-ja="${Parser.escapeHtml(v.ja + (v.detail ? " / " + v.detail : ""))}">＋メモ</button>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      const grammarHtml = grammarList
+        .map(
+          (gr) => `
+          <div class="grammar-row">
+            <div class="grammar-pattern">${Parser.escapeHtml(gr.pattern)}</div>
+            <div class="grammar-detail">${Parser.escapeHtml(gr.detail)}</div>
+          </div>`
+        )
+        .join("");
+
+      const detailsBlock = extraCount > 0
+        ? `
+        <details class="guide-study-details">
+          <summary><span>📚 単語・構文・文法解説（${extraCount}件）</span><span>▾</span></summary>
+          ${vocabHtml ? `<div class="study-section-label">📘 重要単語・熟語 (${vocabList.length})</div><div class="guide-phrases">${vocabHtml}</div>` : ""}
+          ${grammarHtml ? `<div class="study-section-label">🧩 構文・文法ポイント (${grammarList.length})</div><div class="guide-phrases">${grammarHtml}</div>` : ""}
+          ${pair.tip ? `<div class="guide-tip" style="margin-top:8px;">💡 <strong>視点転換のコツ：</strong>${Parser.escapeHtml(pair.tip)}</div>` : ""}
+        </details>`
+        : "";
+
       card.innerHTML = `
         <div class="bilingual-meta">
           <span class="tag-chip">${Parser.escapeHtml(pair.sourceLabel)}</span>
           <div class="note-actions">
             <button class="speak-btn" data-speak="${Parser.escapeHtml(pair.en)}">🔊 発音</button>
             ${pair.articleId ? `<button class="speak-btn" data-open-bi-article="${pair.articleId}">📖 記事を開く</button>` : ""}
-            <button class="speak-btn" data-save-bi-en="${Parser.escapeHtml(pair.en)}" data-save-bi-ja="${Parser.escapeHtml(pair.ja)}">＋メモ</button>
+            <button class="speak-btn" data-save-bi-en="${Parser.escapeHtml(pair.en)}" data-save-bi-ja="${Parser.escapeHtml(pair.ja + (pair.detail ? " / " + pair.detail : ""))}">＋メモ</button>
           </div>
         </div>
-        <div class="guide-ja${maskClassFor("ja")}">${Parser.escapeHtml(pair.ja)}</div>
-        <div class="guide-en${maskClassFor("en")}">${Parser.escapeHtml(pair.en)}</div>
+        <div class="bilingual-row">
+          <span class="bilingual-lang-label">🇯🇵 日本語</span>
+          <div class="bilingual-ja${maskClassFor("ja")}">${Parser.escapeHtml(pair.ja)}</div>
+        </div>
+        <div class="bilingual-row">
+          <span class="bilingual-lang-label">🇬🇧 英語</span>
+          <div class="guide-en${maskClassFor("en")}">${Parser.escapeHtml(pair.en)}</div>
+        </div>
+        ${pair.detail ? `<div class="bilingual-detail">💡 ${Parser.escapeHtml(pair.detail)}</div>` : ""}
+        ${detailsBlock}
       `;
       els.bilingualList.appendChild(card);
     });

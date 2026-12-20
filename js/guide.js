@@ -577,8 +577,12 @@
     if (en === ja) return false;
     // 英語側：英単語が1語以上あり、日本語が混ざっていないこと
     if (!isMostlyEnglish(en)) return false;
-    // 日本語側：本物の日本語文字が2文字以上あり、プレースホルダーではないこと
-    if (!hasRealJapanese(ja)) return false;
+    // 日本語側：本物の日本語文字がしっかり含まれており、英語文の誤認でないこと
+    const jaChars = countRealJapaneseChars(ja);
+    const jaEnWords = countEnglishWords(ja);
+    if (jaChars < 2) return false;
+    // 長い英文に日本語が数文字混ざっただけの行を除外
+    if (jaEnWords >= 4 && jaChars < jaEnWords * 2) return false;
     if (ja === "（日本語訳未入力）" || ja === "（メモ未入力）") return false;
     return true;
   }
@@ -596,9 +600,13 @@
 
   /* ----- 既存記事から日本語・英語の対訳ペアを厳密に抽出 ----- */
   function extractPairsFromArticle(article) {
+    // 初期サンプル記事や自動生成されたガイド/対訳記事は除外（重複・不要サンプル防止）
+    if (!article || article.id === "sample-1") return [];
+    if (article.source === "guide" || article.source === "bilingual") return [];
+
     const pairs = [];
     const seen = new Set();
-    const addPair = (en, ja) => {
+    const addPair = (en, ja, detail = "") => {
       const cleanEn = stripMarkdown(en);
       const cleanJa = stripMarkdown(ja);
       if (!isValidBilingualPair(cleanEn, cleanJa)) return;
@@ -608,6 +616,7 @@
       pairs.push({
         en: cleanEn,
         ja: cleanJa,
+        detail: stripMarkdown(detail),
         sourceType: "article",
         sourceLabel: article.title || "保存した記事",
         articleId: article.id
@@ -616,7 +625,6 @@
 
     const lines = String(article.markdown || "").replace(/\r\n/g, "\n").split("\n");
     let pendingHeadingEn = "";
-    let pendingMeaningJa = "";
 
     for (let i = 0; i < lines.length; i++) {
       const raw = lines[i].trim();
@@ -628,8 +636,9 @@
         if (cells.length >= 2) {
           const enCell = cells.find((c) => isMostlyEnglish(c));
           const jaCell = cells.find((c) => hasRealJapanese(c) && c !== enCell);
+          const extraCell = cells.find((c) => c && c !== enCell && c !== jaCell);
           if (enCell && jaCell) {
-            addPair(enCell, jaCell);
+            addPair(enCell, jaCell, extraCell || "");
             continue;
           }
         }
@@ -638,43 +647,35 @@
       // 2) 英語見出し（例: ### 1) hit the ground running）
       if (/^#{2,4}\s+/.test(raw)) {
         const headingText = stripMarkdown(raw);
-        if (isMostlyEnglish(headingText)) {
-          pendingHeadingEn = headingText;
-          pendingMeaningJa = "";
-        } else {
-          pendingHeadingEn = "";
-          pendingMeaningJa = "";
-        }
+        pendingHeadingEn = isMostlyEnglish(headingText) ? headingText : "";
         continue;
       }
 
-      // 3) 「意味：」「日本語：」「訳：」などのラベル行
+      // 3) 「意味：」「日本語：」「訳：」などのラベル行（英語見出し直下のみ紐づけ）
       const jaLabel = raw.match(/^(?:>\s*)?(?:\*\*)?(?:意味|日本語訳?|和訳|訳)(?:\*\*)?[：:]\s*(.+)$/);
       if (jaLabel) {
         const jaText = stripMarkdown(jaLabel[1]);
-        if (hasRealJapanese(jaText)) {
-          pendingMeaningJa = jaText;
-          if (pendingHeadingEn) {
-            addPair(pendingHeadingEn, jaText);
-          }
+        if (hasRealJapanese(jaText) && pendingHeadingEn) {
+          addPair(pendingHeadingEn, jaText);
+          pendingHeadingEn = "";
         }
         continue;
       }
 
-      // 4) 「例文：」「英語：」「EN：」などのラベル行
+      // 4) 「例文：」「英語：」「EN：」などのラベル行（必ず直後に日本語訳があるか、同行に訳がある場合のみ）
       const enLabel = raw.match(/^(?:>\s*)?(?:\*\*)?(?:例文|英語|英訳|EN|English|表現)(?:\*\*)?[：:]\s*(.+)$/i);
       if (enLabel) {
         const enText = stripMarkdown(enLabel[1]);
         const nextRaw = (lines[i + 1] || "").trim();
         const nextJaLabel = nextRaw.match(/^(?:>\s*)?(?:\*\*)?(?:訳|日本語訳?|和訳|意味)(?:\*\*)?[：:]\s*(.+)$/);
         if (nextJaLabel) {
-          addPair(enText, nextJaLabel[1]);
-          i++;
+          const noteRaw = (lines[i + 2] || "").trim();
+          const noteMatch = noteRaw.match(/^(?:>\s*)?(?:\*\*)?(?:解説|ポイント|文法|構文|コツ)(?:\*\*)?[：:]\s*(.+)$/);
+          addPair(enText, nextJaLabel[1], noteMatch ? noteMatch[1] : "");
+          i += noteMatch ? 2 : 1;
         } else if (hasRealJapanese(enText) && hasEnglishWords(enText)) {
           const split = enText.match(/^([A-Za-z0-9\s'".,!?~—\-]+)[（(／/](.+?)[）)]?$/);
           if (split) addPair(split[1], split[2]);
-        } else if (pendingMeaningJa && isMostlyEnglish(enText)) {
-          addPair(enText, pendingMeaningJa);
         }
         continue;
       }
@@ -704,7 +705,7 @@
     return pairs;
   }
 
-  /* ----- 全ソースから日英対訳まとめを構築（日本語・英語が揃ったもののみ） ----- */
+  /* ----- 全ソースから日英対訳まとめを構築（サンプル除外・語彙/文法解説つき） ----- */
   function buildBilingualSummary(articles = [], notes = [], customGuides = []) {
     const all = [];
     const seen = new Set();
@@ -725,6 +726,8 @@
     });
 
     notes.forEach((note) => {
+      // 初期サンプルメモを除外
+      if (note.id === "note-1" || note.id === "note-2") return;
       pushValid({
         en: note.term,
         ja: note.meaning,
@@ -744,6 +747,9 @@
       pushValid({
         en: g.answerEn,
         ja: g.answerJa,
+        vocab: g.vocab || [],
+        grammar: g.grammar || [],
+        tip: g.tip || "",
         sourceType: "guide",
         sourceLabel: `通訳ガイド・回答 (${g.tag})`
       });
@@ -751,6 +757,7 @@
         pushValid({
           en: p.en,
           ja: p.ja,
+          detail: p.detail || "",
           sourceType: "guide",
           sourceLabel: `通訳ガイド・重要表現 (${g.tag})`
         });
