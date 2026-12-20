@@ -65,8 +65,31 @@
     notesGrid: document.getElementById("notesGrid"),
     todoTitle: document.getElementById("todoTitle"),
     todoDue: document.getElementById("todoDue"),
+    todoTime: document.getElementById("todoTime"),
     btnAddTodo: document.getElementById("btnAddTodo"),
+    btnEnableNotif: document.getElementById("btnEnableNotif"),
+    btnTestNotif: document.getElementById("btnTestNotif"),
     todoList: document.getElementById("todoList"),
+    reminderBanner: document.getElementById("reminderBanner"),
+    reminderBannerMsg: document.getElementById("reminderBannerMsg"),
+    btnReminderDone: document.getElementById("btnReminderDone"),
+    btnReminderSnooze: document.getElementById("btnReminderSnooze"),
+    btnReminderDismiss: document.getElementById("btnReminderDismiss"),
+    editNoteModal: document.getElementById("editNoteModal"),
+    btnCloseEditNote: document.getElementById("btnCloseEditNote"),
+    btnCancelEditNote: document.getElementById("btnCancelEditNote"),
+    btnSaveEditNote: document.getElementById("btnSaveEditNote"),
+    editNoteTerm: document.getElementById("editNoteTerm"),
+    editNoteCategory: document.getElementById("editNoteCategory"),
+    editNoteMeaning: document.getElementById("editNoteMeaning"),
+    editTodoModal: document.getElementById("editTodoModal"),
+    btnCloseEditTodo: document.getElementById("btnCloseEditTodo"),
+    btnCancelEditTodo: document.getElementById("btnCancelEditTodo"),
+    btnSaveEditTodo: document.getElementById("btnSaveEditTodo"),
+    btnClearEditTodoDue: document.getElementById("btnClearEditTodoDue"),
+    editTodoTitle: document.getElementById("editTodoTitle"),
+    editTodoDate: document.getElementById("editTodoDate"),
+    editTodoTime: document.getElementById("editTodoTime"),
     btnOpenCloud: document.getElementById("btnOpenCloud"),
     cloudBtnLabel: document.getElementById("cloudBtnLabel"),
     cloudModal: document.getElementById("cloudModal"),
@@ -444,10 +467,20 @@
         <div class="note-body">${Parser.escapeHtml(note.meaning || "（メモ未入力）")}</div>
         <div class="note-foot">
           <span>${Parser.escapeHtml(note.createdAt)}${note.sourceTitle ? " ・ " + Parser.escapeHtml(note.sourceTitle) : ""}</span>
-          <button class="article-delete-btn" data-delete-note="${note.id}">削除</button>
+          <div class="note-actions">
+            <button class="article-delete-btn" data-edit-note="${note.id}" style="color:var(--accent);">✏️ 編集</button>
+            <button class="article-delete-btn" data-delete-note="${note.id}">削除</button>
+          </div>
         </div>
       `;
       els.notesGrid.appendChild(card);
+    });
+
+    els.notesGrid.querySelectorAll("[data-edit-note]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const note = state.notes.find((n) => n.id === btn.dataset.editNote);
+        if (note) openEditNoteModal(note);
+      });
     });
 
     els.notesGrid.querySelectorAll("[data-delete-note]").forEach((btn) => {
@@ -472,17 +505,27 @@
       return;
     }
 
+    const now = new Date();
     const sorted = [...state.todos].sort((a, b) => Number(a.done) - Number(b.done));
     sorted.forEach((todo) => {
+      const dueDateObj = parseDueDateTime(todo.due);
+      const isOverdue = !todo.done && dueDateObj && dueDateObj.getTime() <= now.getTime();
       const row = document.createElement("div");
-      row.className = "todo-item" + (todo.done ? " done" : "");
+      row.className = "todo-item" + (todo.done ? " done" : "") + (isOverdue ? " overdue" : "");
+      const dueLabel = todo.due
+        ? (isOverdue ? `⏰ 時間になりました：${todo.due}` : (todo.due.includes(" ") ? `🔔 リマインダー：${todo.due}` : `期限：${todo.due}`))
+        : "";
       row.innerHTML = `
         <input type="checkbox" class="todo-check" ${todo.done ? "checked" : ""} data-toggle-todo="${todo.id}" />
         <div class="todo-main">
           <div class="todo-title">${Parser.escapeHtml(todo.title)}</div>
-          ${todo.due ? `<div class="todo-meta">期限：${Parser.escapeHtml(todo.due)}</div>` : ""}
+          ${dueLabel ? `<div class="todo-meta">${Parser.escapeHtml(dueLabel)}</div>` : ""}
         </div>
-        <button class="article-delete-btn" data-delete-todo="${todo.id}">削除</button>
+        <div class="note-actions">
+          <button class="article-delete-btn" data-cal-todo="${todo.id}" title="Googleカレンダーに登録（アプリを閉じていても通知）">📅</button>
+          <button class="article-delete-btn" data-edit-todo="${todo.id}" style="color:var(--accent);">✏️ 編集</button>
+          <button class="article-delete-btn" data-delete-todo="${todo.id}">削除</button>
+        </div>
       `;
       els.todoList.appendChild(row);
     });
@@ -494,8 +537,25 @@
           item.done = cb.checked;
           Storage.save(state);
           Cloud.upsertTodo(item);
+          if (item.done && activeReminderTodoId === item.id) {
+            hideReminderBanner();
+          }
           renderTodos();
         }
+      });
+    });
+
+    els.todoList.querySelectorAll("[data-cal-todo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const todo = state.todos.find((t) => t.id === btn.dataset.calTodo);
+        if (todo) window.open(buildGoogleCalendarUrl(todo), "_blank", "noopener,noreferrer");
+      });
+    });
+
+    els.todoList.querySelectorAll("[data-edit-todo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const todo = state.todos.find((t) => t.id === btn.dataset.editTodo);
+        if (todo) openEditTodoModal(todo);
       });
     });
 
@@ -505,6 +565,7 @@
         state.todos = state.todos.filter((t) => t.id !== id);
         Storage.save(state);
         Cloud.deleteTodo(id);
+        if (activeReminderTodoId === id) hideReminderBanner();
         renderTodos();
       });
     });
@@ -859,10 +920,11 @@
       showToast("Todoの内容を入力してください");
       return;
     }
+    const dueStr = combineDueDateTime(els.todoDue.value, els.todoTime.value);
     const newTodo = {
       id: "todo-" + Date.now(),
       title,
-      due: els.todoDue.value || "",
+      due: dueStr,
       done: false
     };
     state.todos.unshift(newTodo);
@@ -870,13 +932,336 @@
     Cloud.upsertTodo(newTodo);
     els.todoTitle.value = "";
     els.todoDue.value = "";
+    els.todoTime.value = "";
     renderTodos();
-    showToast("Todoを追加しました");
+    checkReminders();
+    showToast(dueStr.includes(" ") ? `リマインダー付きで追加しました (${dueStr})` : "Todoを追加しました");
   });
 
   els.todoTitle.addEventListener("keydown", (e) => {
     if (e.key === "Enter") els.btnAddTodo.click();
   });
+
+  /* ----- メモ編集モーダル & Todo編集モーダル ----- */
+  let editingNoteId = null;
+  let editingTodoId = null;
+
+  function openEditNoteModal(note) {
+    editingNoteId = note.id;
+    els.editNoteTerm.value = note.term || "";
+    els.editNoteCategory.value = note.category || "メモ";
+    els.editNoteMeaning.value = note.meaning || "";
+    els.editNoteModal.classList.add("open");
+    els.editNoteModal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeEditNoteModal() {
+    editingNoteId = null;
+    els.editNoteModal.classList.remove("open");
+    els.editNoteModal.setAttribute("aria-hidden", "true");
+  }
+
+  els.btnCloseEditNote.addEventListener("click", closeEditNoteModal);
+  els.btnCancelEditNote.addEventListener("click", closeEditNoteModal);
+  els.editNoteModal.addEventListener("click", (e) => {
+    if (e.target === els.editNoteModal) closeEditNoteModal();
+  });
+
+  els.btnSaveEditNote.addEventListener("click", () => {
+    const note = state.notes.find((n) => n.id === editingNoteId);
+    if (!note) return;
+    const term = els.editNoteTerm.value.trim();
+    if (!term) {
+      showToast("用語・見出しを入力してください");
+      return;
+    }
+    note.term = term;
+    note.category = els.editNoteCategory.value;
+    note.meaning = els.editNoteMeaning.value.trim();
+    Storage.save(state);
+    Cloud.upsertNote(note);
+    renderNotes();
+    renderBilingualList();
+    closeEditNoteModal();
+    showToast("用語・メモを更新しました");
+  });
+
+  function openEditTodoModal(todo) {
+    editingTodoId = todo.id;
+    const parts = splitDueString(todo.due);
+    els.editTodoTitle.value = todo.title || "";
+    els.editTodoDate.value = parts.date;
+    els.editTodoTime.value = parts.time;
+    els.editTodoModal.classList.add("open");
+    els.editTodoModal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeEditTodoModal() {
+    editingTodoId = null;
+    els.editTodoModal.classList.remove("open");
+    els.editTodoModal.setAttribute("aria-hidden", "true");
+  }
+
+  els.btnCloseEditTodo.addEventListener("click", closeEditTodoModal);
+  els.btnCancelEditTodo.addEventListener("click", closeEditTodoModal);
+  els.editTodoModal.addEventListener("click", (e) => {
+    if (e.target === els.editTodoModal) closeEditTodoModal();
+  });
+
+  els.btnClearEditTodoDue.addEventListener("click", () => {
+    els.editTodoDate.value = "";
+    els.editTodoTime.value = "";
+  });
+
+  els.btnSaveEditTodo.addEventListener("click", () => {
+    const todo = state.todos.find((t) => t.id === editingTodoId);
+    if (!todo) return;
+    const title = els.editTodoTitle.value.trim();
+    if (!title) {
+      showToast("Todoの内容を入力してください");
+      return;
+    }
+    todo.title = title;
+    todo.due = combineDueDateTime(els.editTodoDate.value, els.editTodoTime.value);
+    Storage.save(state);
+    Cloud.upsertTodo(todo);
+    renderTodos();
+    checkReminders();
+    closeEditTodoModal();
+    showToast("Todoを更新しました");
+  });
+
+  /* ----- 指定時刻リマインダー通知 & Googleカレンダー連携 ----- */
+  const NOTIFIED_KEY = "morning_reader_notified_v1";
+  let activeReminderTodoId = null;
+
+  function getTodayLocalStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function combineDueDateTime(dateStr, timeStr) {
+    const d = String(dateStr || "").trim();
+    const t = String(timeStr || "").trim();
+    if (!d && !t) return "";
+    const finalDate = d || getTodayLocalStr();
+    return t ? `${finalDate} ${t}` : finalDate;
+  }
+
+  function splitDueString(dueStr) {
+    const s = String(dueStr || "").trim();
+    const m = s.match(/^(\d{4}-\d{2}-\d{2})(?:[\sT](\d{2}:\d{2}))?/);
+    if (!m) return { date: "", time: "" };
+    return { date: m[1] || "", time: m[2] || "" };
+  }
+
+  function parseDueDateTime(dueStr) {
+    const { date, time } = splitDueString(dueStr);
+    if (!date || !time) return null;
+    const [y, m, d] = date.split("-").map(Number);
+    const [hh, mm] = time.split(":").map(Number);
+    return new Date(y, m - 1, d, hh, mm, 0, 0);
+  }
+
+  function buildGoogleCalendarUrl(todo) {
+    const { date, time } = splitDueString(todo.due);
+    const pad = (n) => String(n).padStart(2, "0");
+    const toGcalUtc = (dt) =>
+      dt.getUTCFullYear() +
+      pad(dt.getUTCMonth() + 1) +
+      pad(dt.getUTCDate()) +
+      "T" +
+      pad(dt.getUTCHours()) +
+      pad(dt.getUTCMinutes()) +
+      "00Z";
+
+    let datesParam = "";
+    if (date && time) {
+      const start = parseDueDateTime(todo.due);
+      const end = new Date(start.getTime() + 30 * 60000);
+      datesParam = `${toGcalUtc(start)}/${toGcalUtc(end)}`;
+    } else if (date) {
+      const compact = date.replace(/-/g, "");
+      datesParam = `${compact}/${compact}`;
+    } else {
+      const start = new Date(Date.now() + 60 * 60000);
+      const end = new Date(start.getTime() + 30 * 60000);
+      datesParam = `${toGcalUtc(start)}/${toGcalUtc(end)}`;
+    }
+
+    const params = new URLSearchParams({
+      action: "TEMPLATE",
+      text: `[Morning Reader] ${todo.title}`,
+      dates: datesParam,
+      details: "Morning Reader のリマインダーから登録"
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
+  function loadNotifiedSet() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "[]"));
+    } catch {
+      return new Set();
+    }
+  }
+
+  function saveNotifiedSet(set) {
+    try {
+      localStorage.setItem(NOTIFIED_KEY, JSON.stringify(Array.from(set).slice(-200)));
+    } catch {}
+  }
+
+  function playReminderChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, now + idx * 0.16);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.16 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.16);
+        osc.stop(now + idx * 0.16 + 0.38);
+      });
+    } catch {}
+  }
+
+  async function fireOsNotification(title, body) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body,
+            icon: "icons/icon-192.png",
+            badge: "icons/icon-192.png",
+            tag: "morning-reader-reminder"
+          });
+          return;
+        }
+      }
+      new Notification(title, { body, icon: "icons/icon-192.png" });
+    } catch (err) {
+      console.warn("Notification failed:", err);
+    }
+  }
+
+  function showReminderBanner(todo) {
+    activeReminderTodoId = todo.id;
+    els.reminderBannerMsg.textContent = `${todo.title}（${todo.due}）`;
+    els.reminderBanner.classList.add("visible");
+  }
+
+  function hideReminderBanner() {
+    activeReminderTodoId = null;
+    els.reminderBanner.classList.remove("visible");
+  }
+
+  function updateNotifButtonUI() {
+    if (!("Notification" in window)) {
+      els.btnEnableNotif.textContent = "🔕 通知非対応";
+      els.btnEnableNotif.disabled = true;
+      return;
+    }
+    if (Notification.permission === "granted") {
+      els.btnEnableNotif.textContent = "🔔 通知ON";
+      els.btnEnableNotif.classList.add("synced");
+    } else if (Notification.permission === "denied") {
+      els.btnEnableNotif.textContent = "🔕 ブラウザ設定で許可が必要";
+      els.btnEnableNotif.classList.remove("synced");
+    } else {
+      els.btnEnableNotif.textContent = "🔔 通知ONにする";
+      els.btnEnableNotif.classList.remove("synced");
+    }
+  }
+
+  els.btnEnableNotif.addEventListener("click", async () => {
+    if (!("Notification" in window)) {
+      showToast("このブラウザは通知に対応していません");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    updateNotifButtonUI();
+    if (perm === "granted") {
+      showToast("通知をONにしました！");
+      fireOsNotification("Morning Reader", "リマインダー通知が有効になりました！");
+    } else {
+      showToast("通知が許可されませんでした");
+    }
+  });
+
+  els.btnTestNotif.addEventListener("click", () => {
+    playReminderChime();
+    fireOsNotification("Morning Reader テスト通知", "設定した時刻になるとこのようにお知らせします！");
+    showToast("テスト通知を送信しました");
+  });
+
+  els.btnReminderDone.addEventListener("click", () => {
+    const todo = state.todos.find((t) => t.id === activeReminderTodoId);
+    if (todo) {
+      todo.done = true;
+      Storage.save(state);
+      Cloud.upsertTodo(todo);
+      renderTodos();
+    }
+    hideReminderBanner();
+    showToast("Todoを完了にしました");
+  });
+
+  els.btnReminderSnooze.addEventListener("click", () => {
+    const todo = state.todos.find((t) => t.id === activeReminderTodoId);
+    if (todo) {
+      const next = new Date(Date.now() + 10 * 60000);
+      const pad = (n) => String(n).padStart(2, "0");
+      todo.due = `${next.getFullYear()}-${pad(next.getMonth() + 1)}-${pad(next.getDate())} ${pad(next.getHours())}:${pad(next.getMinutes())}`;
+      Storage.save(state);
+      Cloud.upsertTodo(todo);
+      renderTodos();
+      showToast(`10分後（${pad(next.getHours())}:${pad(next.getMinutes())}）に再通知します`);
+    }
+    hideReminderBanner();
+  });
+
+  els.btnReminderDismiss.addEventListener("click", hideReminderBanner);
+
+  function checkReminders() {
+    const now = Date.now();
+    const notified = loadNotifiedSet();
+    let newlyTriggered = false;
+
+    for (const todo of state.todos) {
+      if (todo.done || !todo.due) continue;
+      const target = parseDueDateTime(todo.due);
+      if (!target) continue;
+      const key = `${todo.id}@${todo.due}`;
+      if (target.getTime() <= now && !notified.has(key)) {
+        notified.add(key);
+        newlyTriggered = true;
+        showReminderBanner(todo);
+        playReminderChime();
+        fireOsNotification("⏰ Morning Reader リマインダー", `${todo.title}（${todo.due}）`);
+      }
+    }
+
+    if (newlyTriggered) {
+      saveNotifiedSet(notified);
+      renderTodos();
+    }
+  }
+
+  setInterval(checkReminders, 15000);
 
   /* ----- JSONバックアップ・復元モーダル ----- */
   function openBackupModal() {
@@ -1057,6 +1442,7 @@
         renderTodos();
         renderGuide();
         renderCurrentArticle();
+        checkReminders();
         if (!silent) showToast("クラウドから最新データを同期しました");
       }
 
@@ -1215,8 +1601,9 @@
 
   // アプリやタブに戻ったとき、10秒以上経っていれば自動で最新データを取得
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && Cloud.getUser()) {
-      if (Date.now() - lastPullTimestamp > 10000) {
+    if (document.visibilityState === "visible") {
+      checkReminders();
+      if (Cloud.getUser() && Date.now() - lastPullTimestamp > 10000) {
         syncFromCloud({ silent: true });
       }
     }
@@ -1751,9 +2138,11 @@
 
   /* ----- 初期起動 ----- */
   applySettings();
+  updateNotifButtonUI();
   renderArticleList();
   renderNotes();
   renderTodos();
   renderGuide();
   renderCurrentArticle();
+  checkReminders();
 })(window);

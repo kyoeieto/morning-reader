@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.7.4" />
+  <link rel="stylesheet" href="css/styles.css?v=0.8" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.7.4</span>
+        <span class="brand-badge">v0.8</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -36,6 +36,19 @@
         <button class="icon-btn" id="btnOpenDisplay" title="表示設定（テーマ・列数・文字サイズ・書体）">⚙️ 表示</button>
       </div>
     </header>
+
+    <!-- 指定時刻リマインダー通知バナー -->
+    <div class="reminder-banner" id="reminderBanner" role="alert">
+      <div class="reminder-banner-text">
+        <span>⏰</span>
+        <span id="reminderBannerMsg"></span>
+      </div>
+      <div class="reminder-banner-actions">
+        <button class="icon-btn primary" id="btnReminderDone">完了</button>
+        <button class="icon-btn" id="btnReminderSnooze">＋10分</button>
+        <button class="icon-btn" id="btnReminderDismiss">閉じる</button>
+      </div>
+    </div>
 
     <!-- ==================== メイン領域 ==================== -->
     <main class="main-area">
@@ -231,14 +244,25 @@
         <div class="panel-scroll">
           <div class="panel-container">
             <div class="card">
-              <h2>✅ Todo・復習リマインダー</h2>
-              <p class="card-desc">
-                記事を読んで「あとで試したいツール」「復習したい英語フレーズ」などをさっと残せます。
-              </p>
+              <div class="todo-header-row">
+                <div>
+                  <h2>✅ Todo・日時リマインダー</h2>
+                  <p class="card-desc" style="margin-bottom: 0;">
+                    日付と時刻を設定すると時間になったときに通知します（アプリを閉じていても鳴らしたい場合は各Todoの「📅」からGoogleカレンダーへ1タップ登録できます）。
+                  </p>
+                </div>
+                <div class="form-row-inline">
+                  <button class="icon-btn" id="btnEnableNotif">🔔 通知ONにする</button>
+                  <button class="icon-btn" id="btnTestNotif" title="通知のテスト">テスト</button>
+                </div>
+              </div>
 
+              <div class="form-row" style="margin-top: 12px;">
+                <input class="input" id="todoTitle" placeholder="例：複合機関係の返事をする / 英語フレーズを音読する" />
+              </div>
               <div class="form-row-inline">
-                <input class="input" id="todoTitle" placeholder="例：今日の英語フレーズ3つを音読する" style="flex: 2; min-width: 220px;" />
-                <input class="input" id="todoDue" type="date" style="width: 160px;" />
+                <input class="input" id="todoDue" type="date" style="width: 155px;" title="日付" />
+                <input class="input" id="todoTime" type="time" style="width: 125px;" title="通知時刻（任意）" />
                 <button class="icon-btn primary" id="btnAddTodo">＋ 追加</button>
               </div>
             </div>
@@ -254,6 +278,69 @@
   <div class="selection-popover" id="selectionPopover">
     <button id="btnSelectionHighlight">🖍 ハイライト</button>
     <button id="btnSelectionNote">📝 用語メモへ保存</button>
+  </div>
+
+  <!-- メモ編集モーダル -->
+  <div class="modal-backdrop" id="editNoteModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-labelledby="editNoteModalTitle">
+      <div class="modal-header">
+        <h3 id="editNoteModalTitle">✏️ 用語・メモを編集</h3>
+        <button class="icon-btn" id="btnCloseEditNote">✕</button>
+      </div>
+      <div class="modal-section">
+        <div class="form-row">
+          <label class="form-label" for="editNoteTerm">用語・フレーズ・見出し</label>
+          <input class="input" id="editNoteTerm" />
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="editNoteCategory">カテゴリ</label>
+          <select class="select" id="editNoteCategory">
+            <option value="英語フレーズ">英語フレーズ</option>
+            <option value="AI用語">AI用語</option>
+            <option value="メモ">メモ</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="editNoteMeaning">意味・詳細メモ</label>
+          <textarea class="textarea" id="editNoteMeaning" style="min-height: 110px; font-family: inherit;"></textarea>
+        </div>
+        <div class="form-row-inline">
+          <button class="icon-btn primary" id="btnSaveEditNote">💾 保存する</button>
+          <button class="icon-btn" id="btnCancelEditNote">キャンセル</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Todo編集モーダル -->
+  <div class="modal-backdrop" id="editTodoModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-labelledby="editTodoModalTitle">
+      <div class="modal-header">
+        <h3 id="editTodoModalTitle">✏️ Todo・リマインダーを編集</h3>
+        <button class="icon-btn" id="btnCloseEditTodo">✕</button>
+      </div>
+      <div class="modal-section">
+        <div class="form-row">
+          <label class="form-label" for="editTodoTitle">内容</label>
+          <input class="input" id="editTodoTitle" />
+        </div>
+        <div class="form-row-inline">
+          <div class="form-row" style="flex: 1; min-width: 140px;">
+            <label class="form-label" for="editTodoDate">日付（任意）</label>
+            <input class="input" id="editTodoDate" type="date" />
+          </div>
+          <div class="form-row" style="flex: 1; min-width: 120px;">
+            <label class="form-label" for="editTodoTime">通知時刻（任意）</label>
+            <input class="input" id="editTodoTime" type="time" />
+          </div>
+        </div>
+        <div class="form-row-inline">
+          <button class="icon-btn primary" id="btnSaveEditTodo">💾 保存する</button>
+          <button class="icon-btn" id="btnClearEditTodoDue">日時クリア</button>
+          <button class="icon-btn" id="btnCancelEditTodo">キャンセル</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- 表示設定モーダル（テーマ・列/スクロール・文字サイズ・書体を集約） -->
@@ -410,11 +497,11 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.7.4"></script>
-  <script defer src="js/parser.js?v=0.7.4"></script>
-  <script defer src="js/highlights.js?v=0.7.4"></script>
-  <script defer src="js/guide.js?v=0.7.4"></script>
-  <script defer src="js/cloud.js?v=0.7.4"></script>
-  <script defer src="js/app.js?v=0.7.4"></script>
+  <script defer src="js/storage.js?v=0.8"></script>
+  <script defer src="js/parser.js?v=0.8"></script>
+  <script defer src="js/highlights.js?v=0.8"></script>
+  <script defer src="js/guide.js?v=0.8"></script>
+  <script defer src="js/cloud.js?v=0.8"></script>
+  <script defer src="js/app.js?v=0.8"></script>
 </body>
 </html>

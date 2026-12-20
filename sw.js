@@ -1,8 +1,8 @@
 /* =========================================================
-   sw.js — Service Worker（PWA・オフライン対応）
+   sw.js — Service Worker（PWA・オフライン対応・通知クリック対応）
    Network-First 戦略：同一オリジンのアプリ本体のみキャッシュ
    ========================================================= */
-const CACHE_NAME = "morning-reader-v0.7.4";
+const CACHE_NAME = "morning-reader-v0.8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -49,5 +49,17 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() => caches.match(event.request))
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      if (clients.openWindow) return clients.openWindow("./");
+    })
   );
 });
