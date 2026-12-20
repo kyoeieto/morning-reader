@@ -1278,21 +1278,45 @@
       const isCustom = String(g.id || "").startsWith("custom-guide-");
       const card = document.createElement("div");
       card.className = "guide-card";
-      const phrasesHtml = (g.phrases || [])
+      const vocabList = g.vocab || g.phrases || [];
+      const grammarList = g.grammar || [];
+      const totalNotesCount = vocabList.length + grammarList.length;
+
+      const vocabHtml = vocabList
         .map(
           (p) => `
           <div class="phrase-row">
             <div class="phrase-text">
               <div class="phrase-en${maskClassFor("en")}">${Parser.escapeHtml(p.en)}</div>
               <div class="phrase-ja${maskClassFor("ja")}">${Parser.escapeHtml(p.ja)}</div>
+              ${p.detail ? `<div class="phrase-detail">${Parser.escapeHtml(p.detail)}</div>` : ""}
             </div>
             <div class="note-actions">
               <button class="speak-btn" data-speak="${Parser.escapeHtml(p.en)}">🔊</button>
-              <button class="speak-btn" data-save-phrase-en="${Parser.escapeHtml(p.en)}" data-save-phrase-ja="${Parser.escapeHtml(p.ja)}">＋メモ</button>
+              <button class="speak-btn" data-save-phrase-en="${Parser.escapeHtml(p.en)}" data-save-phrase-ja="${Parser.escapeHtml(p.ja + (p.detail ? " / " + p.detail : ""))}">＋メモ</button>
             </div>
           </div>`
         )
         .join("");
+
+      const grammarHtml = grammarList
+        .map(
+          (gr) => `
+          <div class="grammar-row">
+            <div class="grammar-pattern">${Parser.escapeHtml(gr.pattern)}</div>
+            <div class="grammar-detail">${Parser.escapeHtml(gr.detail)}</div>
+          </div>`
+        )
+        .join("");
+
+      const studyBlockHtml = totalNotesCount > 0
+        ? `
+        <details class="guide-study-details" open>
+          <summary><span>📚 語彙・熟語・構文・文法の詳細解説（${totalNotesCount}件）</span><span>▾</span></summary>
+          ${vocabHtml ? `<div class="study-section-label">📘 重要単語・熟語 (${vocabList.length})</div><div class="guide-phrases">${vocabHtml}</div>` : ""}
+          ${grammarHtml ? `<div class="study-section-label">🧩 構文・文法ポイント (${grammarList.length})</div><div class="guide-phrases">${grammarHtml}</div>` : ""}
+        </details>`
+        : "";
 
       card.innerHTML = `
         <div class="guide-card-head">
@@ -1320,8 +1344,8 @@
           <div class="guide-ja${maskClassFor("ja")}">${Parser.escapeHtml(g.answerJa)}</div>
         </div>
 
-        ${phrasesHtml ? `<div class="guide-phrases">${phrasesHtml}</div>` : ""}
-        ${g.tip ? `<div class="guide-tip">💡 <strong>会話のコツ：</strong>${Parser.escapeHtml(g.tip)}</div>` : ""}
+        ${studyBlockHtml}
+        ${g.tip ? `<div class="guide-tip">💡 <strong>視点転換のコツ：</strong>${Parser.escapeHtml(g.tip)}</div>` : ""}
       `;
       els.guideQaList.appendChild(card);
     });
@@ -1548,15 +1572,27 @@
       md.push(`**Guide**: ${g.answerEn}`);
       md.push("");
       md.push(`**日本語訳**: ${g.answerJa}`);
-      if (g.phrases?.length) {
+      const vocabItems = g.vocab || g.phrases || [];
+      if (vocabItems.length) {
         md.push("");
-        md.push("| 使える英語表現 | 意味 |");
+        md.push("### 重要単語・熟語");
+        md.push("| 表現 | 意味・ニュアンス |");
         md.push("|---|---|");
-        g.phrases.forEach((p) => md.push(`| ${p.en} | ${p.ja} |`));
+        vocabItems.forEach((p) => {
+          const desc = (p.ja + (p.detail ? " — " + p.detail : "")).replace(/\|/g, "／");
+          md.push(`| **${p.en}** | ${desc} |`);
+        });
+      }
+      if (g.grammar?.length) {
+        md.push("");
+        md.push("### 構文・文法ポイント");
+        g.grammar.forEach((gr) => {
+          md.push(`- **${gr.pattern}**：${gr.detail}`);
+        });
       }
       if (g.tip) {
         md.push("");
-        md.push(`> 💡 **コツ**: ${g.tip}`);
+        md.push(`> 💡 **視点転換のコツ**: ${g.tip}`);
       }
       md.push("");
       md.push("---");
