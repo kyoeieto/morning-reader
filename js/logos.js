@@ -162,6 +162,54 @@
       ]
     },
     {
+      id: "logos-gide",
+      author: "アンドレ・ジード / 執行草舟",
+      ja: "「人間は、幸福になるために生まれてきたのではない。」人間は、他者の幸福を祈るために生まれたのだ。宇宙の根源を恋するために生まれたのだ。",
+      en: "We weren't born just to be happy. We were born to pray for other people's happiness. We were born to fall in love with the very source of the universe.",
+      note: "フランスのノーベル文学賞作家アンドレ・ジードの言葉と、執行草舟の解釈。自分の小さな幸せに閉じこもるのではなく、他者を思い、宇宙の根源への深い恋心（憧憬）をもって生きることこそが人間の本質だという壮大な一節です。",
+      vocab: [
+        {
+          en: "be born to ~",
+          ja: "〜するために生まれてきた",
+          detail: "人生の目的や使命を語る超定番表現。We weren't born just to ~ で「ただ〜するためだけに生まれたんじゃない」。"
+        },
+        {
+          en: "pray for ~",
+          ja: "〜を祈る、心から願う",
+          detail: "wish for より深く切実な「祈り」のニュアンス。日常会話でも「本当にうまくいくよう願ってるよ」とよく使います。"
+        },
+        {
+          en: "fall in love with ~",
+          ja: "〜に恋をする、〜に深く惚れ込む",
+          detail: "人だけでなく、音楽・仕事・自然・宇宙の根源など、心を奪われる対象すべてに使える生きた口語熟語です。"
+        },
+        {
+          en: "the very source",
+          ja: "まさにその根源、大もと",
+          detail: "source（源・根源）に the very を添えて「表面ではなく、一番奥底の根源そのもの」を強調しています。"
+        },
+        {
+          en: "the universe",
+          ja: "宇宙（全体）",
+          detail: "世界で唯一のものなので必ず定冠詞 the を付けます（space は無冠詞で「宇宙空間」）。"
+        }
+      ],
+      grammar: [
+        {
+          pattern: "not just to A（ただAするためだけではない）",
+          detail: "just を1語入れることで、幸福そのものを全否定するのではなく「自分の幸福だけが目的なのではない」という自然な口語ニュアンスになります。"
+        },
+        {
+          pattern: "反復表現（アナフォラ）：We were born to ... / We were born to ...",
+          detail: "同じ書き出しを2回畳みかけることで、スピーチや深い会話で聞き手の心に残る力強いリズムが生まれます。"
+        },
+        {
+          pattern: "所有格：other people's happiness",
+          detail: "「他者の幸福」。people は複数形ですが s で終わらないため、アポストロフィ＋s（people's）を付けます。"
+        }
+      ]
+    },
+    {
       id: "logos-nietzsche",
       author: "フリードリヒ・ニーチェ",
       ja: "人間は、克服せらるべき『何ものか』である。",
