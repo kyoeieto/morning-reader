@@ -104,6 +104,64 @@
       ]
     },
     {
+      id: "logos-akutagawa",
+      author: "芥川龍之介 / 執行草舟",
+      ja: "「人生は一行のボオドレエルにも若かない」一行のボードレールとは、魂の根底に存在する、我々本来の真の価値を表している。その価値を目指して生きなければ、我々の人生は一行の詩にも及ばないのだ。真実の厳しさほど、本当の勇気を奮い立たせてくれるものはない。",
+      en: "Life isn't even worth a single line of Baudelaire. That one line of Baudelaire stands for the real, authentic value buried deep at the bottom of our soul. If we don't live aiming for that value, our whole life won't even measure up to a single line of poetry. Nothing sparks real courage quite like the harshness of truth.",
+      note: "芥川龍之介『或阿呆の一生』の有名な一節と、執行草舟による魂の解釈。「若（し）かない」＝「及ばない」。甘い慰めではなく、厳しい真実を直視することこそが本当の勇気に火をつけるという力強い言葉です。",
+      vocab: [
+        {
+          en: "not even worth ~",
+          ja: "〜の価値さえない、〜にも及ばない",
+          detail: "even（〜さえ）を挟むことで、日本語の「一行にも若かない」の鋭いニュアンスがそのまま出ます。"
+        },
+        {
+          en: "stand for ~",
+          ja: "〜を表す、〜を象徴する",
+          detail: "represent より会話で自然に使える頻出熟語。What does it stand for?（それは何を表しているの？）も定番です。"
+        },
+        {
+          en: "authentic",
+          ja: "本来の、本物の、偽りのない",
+          detail: "借り物ではない「魂の本来の価値」を語るときに最適な形容詞。"
+        },
+        {
+          en: "measure up to ~",
+          ja: "〜に匹敵する、〜に及ぶ、水準に達する",
+          detail: "「及ばない」の超ネイティブ表現。won't even measure up to a single line of poetry =「一行の詩にすら及ばない」。"
+        },
+        {
+          en: "spark (courage)",
+          ja: "（勇気・情熱を）奮い立たせる、火をつける",
+          detail: "inspire よりさらに勢いがあり、「厳しさが勇気にパッと火をつける」臨場感が出る動詞です。"
+        },
+        {
+          en: "harshness",
+          ja: "厳しさ、容赦なさ、過酷さ",
+          detail: "harsh（厳しい・耳の痛い）の名詞形。the harshness of truth =「真実の厳しさ」。"
+        },
+        {
+          en: "buried deep at ~",
+          ja: "〜の奥深くに眠っている・根底にある",
+          detail: "過去分詞 buried（埋められた・奥深くにある）で「魂の根底に存在する」を情景豊かに表せます。"
+        }
+      ],
+      grammar: [
+        {
+          pattern: "Nothing + 動詞 ~ quite like X（Xほど〜してくれるものはない）",
+          detail: "否定主語 Nothing で最上級の意味を作る、英語で最もカッコいい定番構文のひとつ。Nothing beats ~（〜に勝るものはない）と同じ系統で会話でも大活躍します。"
+        },
+        {
+          pattern: "動詞 + ~ing（付帯状況）：live aiming for ~",
+          detail: "「〜を目指しながら生きる」。aim for（〜を目指す）を現在分詞にして live の後ろに置くことで、スッキリした1文に収まります。"
+        },
+        {
+          pattern: "条件節 If we don't ~, ... won't ...（〜しなければ…しないだろう）",
+          detail: "「その価値を目指して生きなければ、人生は及ばない」という強い因果関係を明快に言い切る構文です。"
+        }
+      ]
+    },
+    {
       id: "logos-nietzsche",
       author: "フリードリヒ・ニーチェ",
       ja: "人間は、克服せらるべき『何ものか』である。",
