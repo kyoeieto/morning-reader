@@ -1006,6 +1006,8 @@
 
   let playSessionId = 0;
   let repeatTimer = null;
+  let startDelayTimer = null;
+  let activeUtterance = null;
   let speechState = {
     playing: false,
     repeating: false,
@@ -1113,16 +1115,25 @@
     return list[0].voice;
   }
 
-  function splitIntoChunks(rawText) {
-    const cleaned = String(rawText || "")
+  function cleanForSpeech(rawText) {
+    return String(rawText || "")
       .replace(/[“”]/g, '"')
       .replace(/[‘’]/g, "'")
       .replace(/\s*—\s*/g, ", ")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function splitIntoChunks(rawText, isLocalVoice = false) {
+    const cleaned = cleanForSpeech(rawText);
     if (!cleaned) return [];
 
-    // 文単位で分割（Chromeの15秒途切れバグ回避 & 途中停止・リピートの応答性向上）
+    // ローカル音声（macOS Zoe (Premium) 等）は1回で読む方が音声エンジン競合によるロボット声落ちを防げる
+    if (isLocalVoice && cleaned.length <= 800) {
+      return [cleaned];
+    }
+
+    // クラウド音声（Google US English 等）は文単位で分割して15秒途切れバグを回避
     const sentences = cleaned.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [cleaned];
     const chunks = [];
     sentences.forEach((s) => {
@@ -1132,7 +1143,6 @@
         chunks.push(t);
         return;
       }
-      // 長すぎる1文は読点・セミコロンで分割
       const parts = t.split(/(?<=[,;:])\s+/);
       let buf = "";
       parts.forEach((p) => {
@@ -1151,7 +1161,10 @@
   function stopSpeaking() {
     playSessionId += 1;
     clearTimeout(repeatTimer);
+    clearTimeout(startDelayTimer);
     repeatTimer = null;
+    startDelayTimer = null;
+    activeUtterance = null;
     if ("speechSynthesis" in global) {
       try {
         global.speechSynthesis.cancel();
@@ -1200,18 +1213,26 @@
     activeRate = rate;
     lastSpokenText = cleanText;
 
-    // 既存再生を確実にキャンセルし、セッションIDを進める
+    // 既存再生をキャンセルし、セッションIDを進める
     playSessionId += 1;
     const mySession = playSessionId;
     clearTimeout(repeatTimer);
+    clearTimeout(startDelayTimer);
     repeatTimer = null;
+    startDelayTimer = null;
+    activeUtterance = null;
 
-    try {
-      global.speechSynthesis.cancel();
-    } catch {}
+    const synth = global.speechSynthesis;
+    const wasBusy = Boolean(synth.speaking || synth.pending);
+    if (wasBusy) {
+      try {
+        synth.cancel();
+      } catch {}
+    }
 
-    const chunks = splitIntoChunks(cleanText);
     const chosenVoice = getBestVoice();
+    const isLocalVoice = Boolean(chosenVoice && chosenVoice.localService);
+    const chunks = splitIntoChunks(cleanText, isLocalVoice);
 
     speechState = {
       playing: true,
@@ -1224,11 +1245,12 @@
     const speakChunk = (index) => {
       if (mySession !== playSessionId) return;
       if (index >= chunks.length) {
+        activeUtterance = null;
         if (speechState.repeating) {
           repeatTimer = setTimeout(() => {
             if (mySession !== playSessionId || !speechState.repeating) return;
             speakChunk(0);
-          }, 1100);
+          }, 1200);
         } else {
           speechState = {
             playing: false,
@@ -1243,23 +1265,29 @@
 
       try {
         const utter = new SpeechSynthesisUtterance(chunks[index]);
-        const v = getBestVoice();
+        // ガベージコレクションによる途中音声崩れ・イベント消失を防止
+        activeUtterance = utter;
+
+        const v = getBestVoice() || chosenVoice;
+        // lang を先に設定し、最後に voice をセット（macOS Chrome で voice が上書きされるのを防ぐ）
+        utter.lang = (v && v.lang) ? v.lang : "en-US";
         if (v) {
           utter.voice = v;
-          utter.lang = v.lang || "en-US";
-        } else {
-          utter.lang = "en-US";
         }
         utter.rate = activeRate;
         utter.pitch = 1.0;
 
         utter.onend = () => {
           if (mySession !== playSessionId) return;
-          speakChunk(index + 1);
+          if (index + 1 < chunks.length) {
+            startDelayTimer = setTimeout(() => speakChunk(index + 1), 100);
+          } else {
+            speakChunk(index + 1);
+          }
         };
         utter.onerror = (ev) => {
           if (mySession !== playSessionId) return;
-          // interrupted / canceled は停止操作なのでそのまま終了
+          activeUtterance = null;
           if (ev && (ev.error === "interrupted" || ev.error === "canceled")) return;
           speechState = {
             playing: false,
@@ -1270,9 +1298,10 @@
           emitSpeechState();
         };
 
-        global.speechSynthesis.speak(utter);
+        synth.speak(utter);
       } catch (err) {
         console.warn("Speech error:", err);
+        activeUtterance = null;
         if (mySession === playSessionId) {
           speechState = {
             playing: false,
@@ -1285,7 +1314,14 @@
       }
     };
 
-    speakChunk(0);
+    // macOS Chrome では cancel() 直後に 0ms で speak() すると Premium 音声が機械声に落ちやすいため少し間を置く（iOS は同期実行）
+    const ua = (global.navigator && global.navigator.userAgent) || "";
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    if (wasBusy && !isIOS) {
+      startDelayTimer = setTimeout(() => speakChunk(0), 90);
+    } else {
+      speakChunk(0);
+    }
     return true;
   }
 
