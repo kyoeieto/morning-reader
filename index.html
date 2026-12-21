@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.9.5" />
+  <link rel="stylesheet" href="css/styles.css?v=0.9.6" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.9.5</span>
+        <span class="brand-badge">v0.9.6</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -132,12 +132,21 @@
               <button class="pill-btn" data-study-mode="en-only">日本語隠す</button>
             </div>
 
-            <div class="pill-group" id="speechRateGroup" title="英語音声の再生スピード">
+            <div class="pill-group" id="speechRateGroup" title="英語音声の再生スピード（基本 0.7x）">
               <button class="pill-btn" data-speech-rate="0.6">0.6x</button>
-              <button class="pill-btn" data-speech-rate="0.8">0.8x</button>
-              <button class="pill-btn active" data-speech-rate="0.98">標準</button>
-              <button class="pill-btn" id="btnStopSpeech" title="音声読み上げを停止">⏹</button>
+              <button class="pill-btn active" data-speech-rate="0.7">0.7x</button>
+              <button class="pill-btn" data-speech-rate="0.85">0.85x</button>
+              <button class="pill-btn" data-speech-rate="1.0">標準</button>
             </div>
+
+            <div class="pill-group" id="speechControlGroup">
+              <button class="pill-btn" id="btnToggleRepeat" title="同じ英文を繰り返し再生（ON/OFF）">🔁 リピート</button>
+              <button class="pill-btn speech-stop-btn" id="btnStopSpeech" title="再生を途中で停止">⏹ 停止</button>
+            </div>
+
+            <select class="voice-select" id="speechVoiceSelect" title="読み上げ音声を切り替え" aria-label="読み上げ音声を選択">
+              <option value="auto">🎙 声: 自動（高品質）</option>
+            </select>
           </div>
         </div>
 
@@ -577,12 +586,12 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.9.5"></script>
-  <script defer src="js/parser.js?v=0.9.5"></script>
-  <script defer src="js/highlights.js?v=0.9.5"></script>
-  <script defer src="js/guide.js?v=0.9.5"></script>
-  <script defer src="js/logos.js?v=0.9.5"></script>
-  <script defer src="js/cloud.js?v=0.9.5"></script>
-  <script defer src="js/app.js?v=0.9.5"></script>
+  <script defer src="js/storage.js?v=0.9.6"></script>
+  <script defer src="js/parser.js?v=0.9.6"></script>
+  <script defer src="js/highlights.js?v=0.9.6"></script>
+  <script defer src="js/guide.js?v=0.9.6"></script>
+  <script defer src="js/logos.js?v=0.9.6"></script>
+  <script defer src="js/cloud.js?v=0.9.6"></script>
+  <script defer src="js/app.js?v=0.9.6"></script>
 </body>
 </html>

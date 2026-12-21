@@ -16,7 +16,16 @@
   let selectedTextCache = "";
   let currentGuideSubtab = "qa";       // qa | logos | bilingual
   let currentStudyMode = "both";       // both | ja-only | en-only
-  let currentSpeechRate = 0.98;
+  const SPEECH_RATE_STORAGE_KEY = "morning_reader_speech_rate_v1";
+  let currentSpeechRate = (() => {
+    try {
+      const v = Number(localStorage.getItem(SPEECH_RATE_STORAGE_KEY));
+      return v >= 0.5 && v <= 1.5 ? v : 0.7;
+    } catch {
+      return 0.7;
+    }
+  })();
+  let currentSpeechRepeat = false;
   let currentGuideTag = "all";
   let currentLogosQuery = "";
   let currentBiFilter = "all";
@@ -122,7 +131,9 @@
     guideSubTabBtns: document.querySelectorAll("#guideSubTabGroup [data-guide-subtab]"),
     studyModeBtns: document.querySelectorAll("#studyModeGroup [data-study-mode]"),
     speechRateBtns: document.querySelectorAll("#speechRateGroup [data-speech-rate]"),
+    btnToggleRepeat: document.getElementById("btnToggleRepeat"),
     btnStopSpeech: document.getElementById("btnStopSpeech"),
+    speechVoiceSelect: document.getElementById("speechVoiceSelect"),
     countBilingual: document.getElementById("countBilingual"),
     countLogos: document.getElementById("countLogos"),
     guidePanelQa: document.getElementById("guidePanelQa"),
@@ -1888,6 +1899,7 @@
           <span class="tag-chip">${Parser.escapeHtml(item.author || "人生のロゴス")}</span>
           <div class="note-actions">
             ${hasEn ? `<button class="speak-btn" data-speak="${Parser.escapeHtml(item.en)}">🔊 発音</button>` : ""}
+            ${hasEn ? `<button class="speak-btn" data-speak="${Parser.escapeHtml(item.en)}" data-speak-repeat="1" title="この名言を繰り返し再生">🔁</button>` : ""}
             ${hasEn ? `<button class="speak-btn" data-save-logos-en="${Parser.escapeHtml(item.en)}" data-save-logos-ja="${Parser.escapeHtml(item.ja + "（" + (item.author || "人生のロゴス") + "）")}">＋メモ</button>` : ""}
             ${isCustom ? `<button class="article-delete-btn" data-edit-logos="${item.id}" style="color:var(--accent);">✏️ 編集</button>` : ""}
             ${isCustom ? `<button class="article-delete-btn" data-delete-logos="${item.id}">削除</button>` : ""}
@@ -1902,14 +1914,7 @@
     });
 
     bindMaskReveal(els.logosList);
-
-    els.logosList.querySelectorAll("[data-speak]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!Guide.speakEnglish(btn.dataset.speak, currentSpeechRate)) {
-          showToast("このブラウザは音声読み上げに対応していません");
-        }
-      });
-    });
+    bindSpeakButtons(els.logosList);
 
     els.logosList.querySelectorAll("[data-save-logos-en]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2036,7 +2041,8 @@
         <div class="guide-card-head">
           <span class="tag-chip">${Parser.escapeHtml(g.tag || "ガイド")}</span>
           <div class="note-actions">
-            <button class="speak-btn" data-speak="${Parser.escapeHtml(g.answerEn)}">🔊 ガイド回答を聞く</button>
+            <button class="speak-btn" data-speak="${Parser.escapeHtml(g.answerEn)}">🔊 ガイド回答</button>
+            <button class="speak-btn" data-speak="${Parser.escapeHtml(g.answerEn)}" data-speak-repeat="1" title="ガイド回答を繰り返し再生">🔁</button>
             ${isCustom ? `<button class="article-delete-btn" data-delete-guide="${g.id}">削除</button>` : ""}
           </div>
         </div>
@@ -2065,14 +2071,7 @@
     });
 
     bindMaskReveal(els.guideQaList);
-
-    els.guideQaList.querySelectorAll("[data-speak]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!Guide.speakEnglish(btn.dataset.speak, currentSpeechRate)) {
-          showToast("このブラウザは音声読み上げに対応していません");
-        }
-      });
-    });
+    bindSpeakButtons(els.guideQaList);
 
     els.guideQaList.querySelectorAll("[data-save-phrase-en]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2182,6 +2181,7 @@
           <span class="tag-chip">${Parser.escapeHtml(pair.sourceLabel)}</span>
           <div class="note-actions">
             <button class="speak-btn" data-speak="${Parser.escapeHtml(pair.en)}">🔊 発音</button>
+            <button class="speak-btn" data-speak="${Parser.escapeHtml(pair.en)}" data-speak-repeat="1" title="この英文を繰り返し再生">🔁</button>
             ${pair.articleId ? `<button class="speak-btn" data-open-bi-article="${pair.articleId}">📖 記事を開く</button>` : ""}
             <button class="speak-btn" data-save-bi-en="${Parser.escapeHtml(pair.en)}" data-save-bi-ja="${Parser.escapeHtml(pair.ja + (pair.detail ? " / " + pair.detail : ""))}">＋メモ</button>
           </div>
@@ -2201,14 +2201,7 @@
     });
 
     bindMaskReveal(els.bilingualList);
-
-    els.bilingualList.querySelectorAll("[data-speak]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!Guide.speakEnglish(btn.dataset.speak, currentSpeechRate)) {
-          showToast("このブラウザは音声読み上げに対応していません");
-        }
-      });
-    });
+    bindSpeakButtons(els.bilingualList);
 
     els.bilingualList.querySelectorAll("[data-open-bi-article]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2356,14 +2349,151 @@
     showToast("「人生のロゴス」をリーダー記事に追加しました");
   });
 
+  /* ----- 英語音声コントロール（0.7x基本・リピート・途中停止・高品質音声選択） ----- */
+  function syncSpeechRateUI() {
+    els.speechRateBtns.forEach((b) => {
+      const rate = Number(b.dataset.speechRate);
+      b.classList.toggle("active", Math.abs(rate - currentSpeechRate) < 0.02);
+    });
+  }
+
+  function syncSpeechButtonsUI(pbState) {
+    const stateInfo = pbState || Guide.getPlaybackState();
+    currentSpeechRepeat = Boolean(stateInfo.repeating);
+
+    if (els.btnToggleRepeat) {
+      els.btnToggleRepeat.classList.toggle("active", currentSpeechRepeat);
+      els.btnToggleRepeat.textContent = currentSpeechRepeat ? "🔁 リピートON" : "🔁 リピート";
+    }
+    if (els.btnStopSpeech) {
+      els.btnStopSpeech.classList.toggle("is-playing", Boolean(stateInfo.playing));
+    }
+
+    document.querySelectorAll("#view-guide [data-speak]").forEach((btn) => {
+      const isRepeatBtn = btn.dataset.speakRepeat === "1";
+      const isSameText = Boolean(stateInfo.playing && stateInfo.text && btn.dataset.speak === stateInfo.text);
+      if (!btn.dataset.origLabel) {
+        btn.dataset.origLabel = btn.textContent;
+      }
+      if (isRepeatBtn) {
+        const active = isSameText && stateInfo.repeating;
+        btn.classList.toggle("is-playing", active);
+        btn.textContent = active ? "⏹" : btn.dataset.origLabel;
+      } else {
+        btn.classList.toggle("is-playing", isSameText);
+        btn.textContent = isSameText ? "⏹ 停止" : btn.dataset.origLabel;
+      }
+    });
+  }
+
+  function bindSpeakButtons(container) {
+    container.querySelectorAll("[data-speak]").forEach((btn) => {
+      btn.dataset.origLabel = btn.textContent;
+      btn.addEventListener("click", () => {
+        const text = btn.dataset.speak || "";
+        const isRepeatBtn = btn.dataset.speakRepeat === "1";
+        const pb = Guide.getPlaybackState();
+
+        // 同じ英文が再生中ならタップで即停止（リピートボタン押下で非リピート中だった場合はリピートへ切替）
+        if (pb.playing && pb.text === text && (!isRepeatBtn || pb.repeating)) {
+          Guide.stopSpeaking();
+          return;
+        }
+
+        const useRepeat = isRepeatBtn ? true : currentSpeechRepeat;
+        if (isRepeatBtn && !currentSpeechRepeat) {
+          currentSpeechRepeat = true;
+          Guide.setRepeatMode(true);
+        }
+
+        if (!Guide.speakEnglish(text, { rate: currentSpeechRate, repeat: useRepeat })) {
+          showToast("このブラウザは音声読み上げに対応していません");
+        }
+      });
+    });
+    syncSpeechButtonsUI(Guide.getPlaybackState());
+  }
+
+  function populateVoiceSelect(voices) {
+    if (!els.speechVoiceSelect) return;
+    const list = voices && voices.length ? voices : Guide.getEnglishVoices();
+    const saved = Guide.getSelectedVoiceName();
+    const topAutoName = list.length ? list[0].name : "標準";
+
+    els.speechVoiceSelect.innerHTML = "";
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "auto";
+    autoOpt.textContent = `🎙 自動 (${topAutoName})`;
+    els.speechVoiceSelect.appendChild(autoOpt);
+
+    list.forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item.name;
+      opt.textContent = item.label;
+      els.speechVoiceSelect.appendChild(opt);
+    });
+
+    if (saved !== "auto" && list.some((item) => item.name === saved)) {
+      els.speechVoiceSelect.value = saved;
+    } else {
+      els.speechVoiceSelect.value = "auto";
+    }
+  }
+
+  Guide.onStateChange(syncSpeechButtonsUI);
+  Guide.onVoicesReady(populateVoiceSelect);
+  populateVoiceSelect();
+  syncSpeechRateUI();
+
   els.speechRateBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      currentSpeechRate = Number(btn.dataset.speechRate || 0.98);
-      els.speechRateBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      currentSpeechRate = Number(btn.dataset.speechRate || 0.7);
+      try {
+        localStorage.setItem(SPEECH_RATE_STORAGE_KEY, String(currentSpeechRate));
+      } catch {}
+      syncSpeechRateUI();
+      Guide.updatePlaybackRate(currentSpeechRate);
+      // 再生中なら新しい速度ですぐ聞き直せるように切り替え
+      const pb = Guide.getPlaybackState();
+      if (pb.playing && pb.text) {
+        Guide.speakEnglish(pb.text, { rate: currentSpeechRate, repeat: pb.repeating });
+      }
     });
   });
 
-  els.btnStopSpeech.addEventListener("click", () => Guide.stopSpeaking());
+  if (els.btnToggleRepeat) {
+    els.btnToggleRepeat.addEventListener("click", () => {
+      const next = !Guide.getRepeatMode();
+      currentSpeechRepeat = next;
+      Guide.setRepeatMode(next);
+      const pb = Guide.getPlaybackState();
+      if (next && !pb.playing && pb.lastSpokenText) {
+        Guide.speakEnglish(pb.lastSpokenText, { rate: currentSpeechRate, repeat: true });
+        showToast("直前の英文をリピート再生します");
+      } else {
+        showToast(next ? "リピートON（繰り返し再生します）" : "リピートOFF");
+      }
+    });
+  }
+
+  els.btnStopSpeech.addEventListener("click", () => {
+    Guide.stopSpeaking();
+  });
+
+  if (els.speechVoiceSelect) {
+    els.speechVoiceSelect.addEventListener("change", () => {
+      const chosen = els.speechVoiceSelect.value || "auto";
+      Guide.setSelectedVoiceName(chosen);
+      const best = Guide.getBestVoice();
+      showToast(`音声を「${best ? best.name : "自動"}」に設定しました`);
+      Guide.speakEnglish("Hello! This voice sounds clear and natural.", {
+        rate: currentSpeechRate,
+        repeat: false
+      });
+    });
+  }
+
+  window.addEventListener("beforeunload", () => Guide.stopSpeaking());
 
   els.btnToggleAddGuide.addEventListener("click", () => {
     const visible = els.addGuideForm.style.display !== "none";

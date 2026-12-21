@@ -747,6 +747,31 @@ button {
   font-size: 11.5px;
 }
 
+.voice-select {
+  max-width: 210px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.speech-stop-btn.is-playing {
+  background: var(--danger) !important;
+  color: #fff !important;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(192, 57, 43, 0.22);
+}
+
+@media (max-width: 560px) {
+  .voice-select {
+    max-width: 170px;
+  }
+}
+
 /* 一番上へ戻るフローティングショートカット */
 .scroll-top-btn {
   position: fixed;
@@ -1100,6 +1125,18 @@ button {
 .speak-btn:hover {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+.speak-btn.is-playing {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.speak-btn.is-playing:hover {
+  color: #fff;
+  opacity: 0.92;
 }
 
 .progress-wrap {

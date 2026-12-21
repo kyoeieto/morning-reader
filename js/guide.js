@@ -997,40 +997,348 @@
     return all;
   }
 
-  /* ----- 英語音声読み上げ（Web Speech API） ----- */
-  function speakEnglish(text, rate = 0.95) {
-    if (!("speechSynthesis" in global)) {
-      return false;
+  /* ----- 英語音声読み上げ（Web Speech API：高品質音声自動選択・文分割・リピート・即時停止） ----- */
+  const VOICE_STORAGE_KEY = "morning_reader_voice_v1";
+
+  // macOS などに含まれるロボット系・ジョーク系音声を自動選択・一覧から除外
+  const NOVELTY_VOICE_RE =
+    /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Fred|Good News|Grandma|Grandpa|Jester|Junior|Kathy|Organ|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|Eddy|Flo|Reed|Rocko|Sandy|Shelley)\b/i;
+
+  let playSessionId = 0;
+  let repeatTimer = null;
+  let speechState = {
+    playing: false,
+    repeating: false,
+    text: "",
+    voiceName: ""
+  };
+  let lastSpokenText = "";
+  let activeRate = 0.7;
+  const stateListeners = new Set();
+  const voicesListeners = new Set();
+
+  function emitSpeechState() {
+    const snapshot = { ...speechState };
+    stateListeners.forEach((fn) => {
+      try {
+        fn(snapshot);
+      } catch {}
+    });
+  }
+
+  function scoreVoice(v) {
+    if (!v || !v.lang || !/^en([-_]|$)/i.test(v.lang)) return -9999;
+    const name = String(v.name || "");
+    const uri = String(v.voiceURI || "");
+    const combined = `${name} ${uri}`;
+    const lang = String(v.lang || "").replace("_", "-").toLowerCase();
+
+    if (NOVELTY_VOICE_RE.test(name)) return -1000;
+
+    let score = 20;
+
+    // 1) 最優先：Edge Neural / Natural、macOS/iOS Premium・Siri・Enhanced
+    if (/Natural|Neural/i.test(combined)) score += 135;
+    if (/\(Premium\)|\bPremium\b|プレミアム/i.test(combined)) score += 130;
+    if (/\bSiri\b/i.test(name)) score += 122;
+    if (/\(Enhanced\)|\bEnhanced\b|拡張/i.test(combined)) score += 115;
+
+    // 2) Chrome / Android 高品質 Google 音声（標準の古い Samantha より確実に優先）
+    if (/^Google US English$/i.test(name)) score += 102;
+    else if (/^Google UK English/i.test(name)) score += 97;
+    else if (/-network\b/i.test(combined)) score += 100; // Android Google TTS ネットワーク高品質音声
+    else if (/en-us-x-|en-gb-x-/i.test(combined)) score += 86; // Android Google TTS ローカル音声
+    else if (/Google/i.test(name)) score += 84;
+
+    // 3) その他クリアな標準音声
+    if (/\b(Ava|Zoe|Evan|Nathan|Allison|Daniel|Karen|Moira|Alex|Tessa)\b/i.test(name)) {
+      score += 55;
+    } else if (/\bSamantha\b/i.test(name)) {
+      // Compact版 Samantha は Enhanced/Premium/Google より低めに設定
+      score += 32;
     }
+
+    // 4) 地域アクセント補正（米国 > 英国 > 豪・加・愛）
+    if (lang === "en-us") score += 14;
+    else if (lang === "en-gb") score += 9;
+    else if (lang === "en-au" || lang === "en-ca" || lang === "en-ie") score += 5;
+
+    return score;
+  }
+
+  function formatVoiceLabel(v, score) {
+    const name = String(v.name || "English");
+    const lang = String(v.lang || "en").replace("_", "-");
+    const star = score >= 110 ? "★ " : "";
+    return `${star}${name} (${lang})`;
+  }
+
+  function getEnglishVoices() {
+    if (!("speechSynthesis" in global)) return [];
+    const raw = global.speechSynthesis.getVoices() || [];
+    const en = raw.filter((v) => v && v.lang && /^en([-_]|$)/i.test(v.lang));
+    const nonNovelty = en.filter((v) => !NOVELTY_VOICE_RE.test(v.name || ""));
+    const pool = nonNovelty.length > 0 ? nonNovelty : en;
+
+    return pool
+      .map((v) => {
+        const s = scoreVoice(v);
+        return { voice: v, name: v.name, lang: v.lang, score: s, label: formatVoiceLabel(v, s) };
+      })
+      .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  }
+
+  function getSelectedVoiceName() {
     try {
-      global.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(String(text || ""));
-      utter.lang = "en-US";
-      utter.rate = rate;
-      const voices = global.speechSynthesis.getVoices() || [];
-      const preferred =
-        voices.find((v) => v.lang === "en-US" && /Samantha|Google US English|Alex|Daniel|Natural/i.test(v.name)) ||
-        voices.find((v) => v.lang && v.lang.startsWith("en-"));
-      if (preferred) utter.voice = preferred;
-      global.speechSynthesis.speak(utter);
-      return true;
-    } catch (err) {
-      console.warn("Speech error:", err);
-      return false;
+      return localStorage.getItem(VOICE_STORAGE_KEY) || "auto";
+    } catch {
+      return "auto";
     }
   }
 
-  function stopSpeaking() {
-    if ("speechSynthesis" in global) {
-      global.speechSynthesis.cancel();
+  function setSelectedVoiceName(name) {
+    try {
+      localStorage.setItem(VOICE_STORAGE_KEY, name || "auto");
+    } catch {}
+  }
+
+  function getBestVoice() {
+    const list = getEnglishVoices();
+    if (list.length === 0) return null;
+    const saved = getSelectedVoiceName();
+    if (saved && saved !== "auto") {
+      const exact = list.find((item) => item.name === saved);
+      if (exact) return exact.voice;
     }
+    return list[0].voice;
+  }
+
+  function splitIntoChunks(rawText) {
+    const cleaned = String(rawText || "")
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'")
+      .replace(/\s*—\s*/g, ", ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!cleaned) return [];
+
+    // 文単位で分割（Chromeの15秒途切れバグ回避 & 途中停止・リピートの応答性向上）
+    const sentences = cleaned.match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [cleaned];
+    const chunks = [];
+    sentences.forEach((s) => {
+      const t = s.trim();
+      if (!t) return;
+      if (t.length <= 180) {
+        chunks.push(t);
+        return;
+      }
+      // 長すぎる1文は読点・セミコロンで分割
+      const parts = t.split(/(?<=[,;:])\s+/);
+      let buf = "";
+      parts.forEach((p) => {
+        if ((buf + " " + p).trim().length > 180 && buf) {
+          chunks.push(buf.trim());
+          buf = p;
+        } else {
+          buf = buf ? `${buf} ${p}` : p;
+        }
+      });
+      if (buf.trim()) chunks.push(buf.trim());
+    });
+    return chunks.length ? chunks : [cleaned];
+  }
+
+  function stopSpeaking() {
+    playSessionId += 1;
+    clearTimeout(repeatTimer);
+    repeatTimer = null;
+    if ("speechSynthesis" in global) {
+      try {
+        global.speechSynthesis.cancel();
+      } catch {}
+    }
+    if (speechState.playing) {
+      speechState = {
+        playing: false,
+        repeating: speechState.repeating,
+        text: "",
+        voiceName: speechState.voiceName
+      };
+      emitSpeechState();
+    }
+  }
+
+  function setRepeatMode(enabled) {
+    const next = Boolean(enabled);
+    speechState.repeating = next;
+    if (!next && repeatTimer) {
+      clearTimeout(repeatTimer);
+      repeatTimer = null;
+      speechState.playing = false;
+      speechState.text = "";
+    }
+    emitSpeechState();
+  }
+
+  function getRepeatMode() {
+    return Boolean(speechState.repeating);
+  }
+
+  function speakEnglish(text, rateOrOptions = 0.7) {
+    if (!("speechSynthesis" in global)) {
+      return false;
+    }
+    const cleanText = String(text || "").trim();
+    if (!cleanText) return false;
+
+    const opts = typeof rateOrOptions === "object" && rateOrOptions !== null
+      ? rateOrOptions
+      : { rate: Number(rateOrOptions) || 0.7 };
+    const rate = Number(opts.rate) || 0.7;
+    const repeat = typeof opts.repeat === "boolean" ? opts.repeat : speechState.repeating;
+
+    activeRate = rate;
+    lastSpokenText = cleanText;
+
+    // 既存再生を確実にキャンセルし、セッションIDを進める
+    playSessionId += 1;
+    const mySession = playSessionId;
+    clearTimeout(repeatTimer);
+    repeatTimer = null;
+
+    try {
+      global.speechSynthesis.cancel();
+    } catch {}
+
+    const chunks = splitIntoChunks(cleanText);
+    const chosenVoice = getBestVoice();
+
+    speechState = {
+      playing: true,
+      repeating: repeat,
+      text: cleanText,
+      voiceName: chosenVoice ? chosenVoice.name : ""
+    };
+    emitSpeechState();
+
+    const speakChunk = (index) => {
+      if (mySession !== playSessionId) return;
+      if (index >= chunks.length) {
+        if (speechState.repeating) {
+          repeatTimer = setTimeout(() => {
+            if (mySession !== playSessionId || !speechState.repeating) return;
+            speakChunk(0);
+          }, 1100);
+        } else {
+          speechState = {
+            playing: false,
+            repeating: speechState.repeating,
+            text: "",
+            voiceName: speechState.voiceName
+          };
+          emitSpeechState();
+        }
+        return;
+      }
+
+      try {
+        const utter = new SpeechSynthesisUtterance(chunks[index]);
+        const v = getBestVoice();
+        if (v) {
+          utter.voice = v;
+          utter.lang = v.lang || "en-US";
+        } else {
+          utter.lang = "en-US";
+        }
+        utter.rate = activeRate;
+        utter.pitch = 1.0;
+
+        utter.onend = () => {
+          if (mySession !== playSessionId) return;
+          speakChunk(index + 1);
+        };
+        utter.onerror = (ev) => {
+          if (mySession !== playSessionId) return;
+          // interrupted / canceled は停止操作なのでそのまま終了
+          if (ev && (ev.error === "interrupted" || ev.error === "canceled")) return;
+          speechState = {
+            playing: false,
+            repeating: speechState.repeating,
+            text: "",
+            voiceName: speechState.voiceName
+          };
+          emitSpeechState();
+        };
+
+        global.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.warn("Speech error:", err);
+        if (mySession === playSessionId) {
+          speechState = {
+            playing: false,
+            repeating: speechState.repeating,
+            text: "",
+            voiceName: speechState.voiceName
+          };
+          emitSpeechState();
+        }
+      }
+    };
+
+    speakChunk(0);
+    return true;
+  }
+
+  function updatePlaybackRate(rate) {
+    activeRate = Number(rate) || 0.7;
+  }
+
+  function getPlaybackState() {
+    return { ...speechState, lastSpokenText };
+  }
+
+  function onStateChange(listener) {
+    if (typeof listener === "function") stateListeners.add(listener);
+  }
+
+  function onVoicesReady(listener) {
+    if (typeof listener === "function") voicesListeners.add(listener);
+  }
+
+  if ("speechSynthesis" in global) {
+    const notifyVoices = () => {
+      const list = getEnglishVoices();
+      voicesListeners.forEach((fn) => {
+        try {
+          fn(list);
+        } catch {}
+      });
+    };
+    if (typeof global.speechSynthesis.addEventListener === "function") {
+      global.speechSynthesis.addEventListener("voiceschanged", notifyVoices);
+    } else {
+      global.speechSynthesis.onvoiceschanged = notifyVoices;
+    }
+    // 初期読み込み（Android Chrome などで少し遅れて到着する対策）
+    setTimeout(notifyVoices, 200);
+    setTimeout(notifyVoices, 1000);
   }
 
   MR.Guide = {
     DEFAULT_GUIDE_ITEMS,
     extractPairsFromArticle,
     buildBilingualSummary,
+    getEnglishVoices,
+    getBestVoice,
+    getSelectedVoiceName,
+    setSelectedVoiceName,
     speakEnglish,
-    stopSpeaking
+    stopSpeaking,
+    setRepeatMode,
+    getRepeatMode,
+    updatePlaybackRate,
+    getPlaybackState,
+    onStateChange,
+    onVoicesReady
   };
 })(window);
