@@ -8,6 +8,44 @@
 
   const DEFAULT_LOGOS_ITEMS = [
     {
+      id: "logos-henrique",
+      author: "エンリケ（航海王子）",
+      ja: "航海をすることが必要なのだ、生きることは必要ではない。",
+      en: "We have to set sail—we don't have to stay alive.",
+      note: "元々は古代ローマのポンペイウスが嵐の海へ出る際に語ったラテン語格言（Navigare necesse est, vivere non est necesse）で、エンリケ航海王子の座右銘としても知られます。文語寄りの直訳は “Sailing is necessary; living is not.”。ただ命をつなぐことより、自分の使命へ船出することこそが本質だという覚悟の言葉です。",
+      vocab: [
+        {
+          en: "set sail",
+          ja: "出航する、航海に出る／（比喩的に）新たな挑戦へ踏み出す",
+          detail: "sail 単体より「帆を張って旅立つ」動きと勢いが出る定番熟語。set sail for ~ で「〜へ向けて船出する」。"
+        },
+        {
+          en: "stay alive",
+          ja: "生き続ける、命をつなぐ、ただ生き延びる",
+          detail: "live よりも「ただ生存状態を保つ」ニュアンスが強く出るため、「挑戦（set sail）」との対比が一層鮮やかになります。"
+        },
+        {
+          en: "necessary",
+          ja: "必要な、不可欠な",
+          detail: "文語訳 “Sailing is necessary; living is not.” の核となる単語。会話では have to / need to で言い換える方が自然に響きます。"
+        }
+      ],
+      grammar: [
+        {
+          pattern: "have to ~（〜する必要がある）vs don't have to ~（〜する必要はない）",
+          detail: "英語学習で最重要な区別！ must not は「〜してはいけない（禁止）」ですが、don't have to は「〜する必要はない（不必要）」。「生きてはいけない」ではなく「生き延びることは必須ではない」という原文の意味を口語で正確に表せます。"
+        },
+        {
+          pattern: "ダッシュ（—）を使った対比構造",
+          detail: "同じ主語＋助動詞（We have to ... — we don't have to ...）を並べて対比すると、会話で一拍置いたときに言葉の重みとリズムが生まれます。"
+        },
+        {
+          pattern: "口語での主語選び（We / You）",
+          detail: "日本語は主語を省きますが、英語の口語では「みんな（人間は）」という意味で We や You を置くと、格言でも血の通った話し言葉になります。"
+        }
+      ]
+    },
+    {
       id: "logos-nietzsche",
       author: "フリードリヒ・ニーチェ",
       ja: "人間は、克服せらるべき『何ものか』である。",

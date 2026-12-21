@@ -1801,8 +1801,8 @@
     if (!item) return;
     const ja = els.editLogosJa.value.trim();
     const en = els.editLogosEn.value.trim();
-    if (!ja || !en) {
-      showToast("名言（日本語）と英訳（英語）を入力してください");
+    if (!ja) {
+      showToast("名言（日本語）を入力してください");
       return;
     }
     item.author = els.editLogosAuthor.value.trim() || "人生のロゴス";
@@ -1880,20 +1880,21 @@
         </details>`
         : "";
 
+      const hasEn = Boolean(item.en && item.en.trim());
       const card = document.createElement("div");
       card.className = "logos-card";
       card.innerHTML = `
         <div class="guide-card-head">
           <span class="tag-chip">${Parser.escapeHtml(item.author || "人生のロゴス")}</span>
           <div class="note-actions">
-            <button class="speak-btn" data-speak="${Parser.escapeHtml(item.en)}">🔊 発音</button>
-            <button class="speak-btn" data-save-logos-en="${Parser.escapeHtml(item.en)}" data-save-logos-ja="${Parser.escapeHtml(item.ja + "（" + (item.author || "人生のロゴス") + "）")}">＋メモ</button>
+            ${hasEn ? `<button class="speak-btn" data-speak="${Parser.escapeHtml(item.en)}">🔊 発音</button>` : ""}
+            ${hasEn ? `<button class="speak-btn" data-save-logos-en="${Parser.escapeHtml(item.en)}" data-save-logos-ja="${Parser.escapeHtml(item.ja + "（" + (item.author || "人生のロゴス") + "）")}">＋メモ</button>` : ""}
             ${isCustom ? `<button class="article-delete-btn" data-edit-logos="${item.id}" style="color:var(--accent);">✏️ 編集</button>` : ""}
             ${isCustom ? `<button class="article-delete-btn" data-delete-logos="${item.id}">削除</button>` : ""}
           </div>
         </div>
         <div class="logos-quote-ja${maskClassFor("ja")}">「${Parser.escapeHtml(item.ja)}」</div>
-        <div class="logos-quote-en${maskClassFor("en")}">“${Parser.escapeHtml(item.en)}”</div>
+        ${hasEn ? `<div class="logos-quote-en${maskClassFor("en")}">“${Parser.escapeHtml(item.en)}”</div>` : `<div style="font-size:12px;color:var(--text-sub);">（英訳未入力 — ✏️ 編集からいつでも追記できます）</div>`}
         ${item.note ? `<div class="bilingual-detail">📝 ${Parser.escapeHtml(item.note)}</div>` : ""}
         ${studyBlock}
       `;
@@ -2277,8 +2278,8 @@
   els.btnSaveNewLogos.addEventListener("click", () => {
     const ja = els.newLogosJa.value.trim();
     const en = els.newLogosEn.value.trim();
-    if (!ja || !en) {
-      showToast("名言（日本語）と英訳（英語）を入力してください");
+    if (!ja) {
+      showToast("名言（日本語）を入力してください");
       return;
     }
     state.customLogos = state.customLogos || [];

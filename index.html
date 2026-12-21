@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.9" />
+  <link rel="stylesheet" href="css/styles.css?v=0.9.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.9</span>
+        <span class="brand-badge">v0.9.1</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -210,8 +210,8 @@
                     <textarea class="textarea" id="newLogosJa" style="min-height: 68px; font-family: inherit;" placeholder="気に入った名言・一節を入力..."></textarea>
                   </div>
                   <div class="form-row">
-                    <label class="form-label" for="newLogosEn">英訳（英語）</label>
-                    <textarea class="textarea" id="newLogosEn" style="min-height: 68px; font-family: inherit;" placeholder="English translation..."></textarea>
+                    <label class="form-label" for="newLogosEn">英訳（英語・空欄でも登録OK）</label>
+                    <textarea class="textarea" id="newLogosEn" style="min-height: 68px; font-family: inherit;" placeholder="空欄のまま日本語だけ先に登録して、あとから編集で追記もできます"></textarea>
                   </div>
                   <div class="form-row">
                     <label class="form-label" for="newLogosNote">メモ・解説・感想（任意）</label>
@@ -345,7 +345,7 @@
           <textarea class="textarea" id="editLogosJa" style="min-height: 76px; font-family: inherit;"></textarea>
         </div>
         <div class="form-row">
-          <label class="form-label" for="editLogosEn">英訳（英語）</label>
+          <label class="form-label" for="editLogosEn">英訳（英語・空欄でもOK）</label>
           <textarea class="textarea" id="editLogosEn" style="min-height: 76px; font-family: inherit;"></textarea>
         </div>
         <div class="form-row">
@@ -577,12 +577,12 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.9"></script>
-  <script defer src="js/parser.js?v=0.9"></script>
-  <script defer src="js/highlights.js?v=0.9"></script>
-  <script defer src="js/guide.js?v=0.9"></script>
-  <script defer src="js/logos.js?v=0.9"></script>
-  <script defer src="js/cloud.js?v=0.9"></script>
-  <script defer src="js/app.js?v=0.9"></script>
+  <script defer src="js/storage.js?v=0.9.1"></script>
+  <script defer src="js/parser.js?v=0.9.1"></script>
+  <script defer src="js/highlights.js?v=0.9.1"></script>
+  <script defer src="js/guide.js?v=0.9.1"></script>
+  <script defer src="js/logos.js?v=0.9.1"></script>
+  <script defer src="js/cloud.js?v=0.9.1"></script>
+  <script defer src="js/app.js?v=0.9.1"></script>
 </body>
 </html>
