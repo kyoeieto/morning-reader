@@ -46,6 +46,64 @@
       ]
     },
     {
+      id: "logos-weil",
+      author: "No.11 シモーヌ・ヴェーユ / 執行草舟",
+      ja: "「報いを受けることは、エネルギーの堕落になる。」我々が本来的に持つ美しさは、それが実現されるやいなや、汚濁に塗れてしまうのだ。美しかったあの初心が、あの希望が、何故に汚れた傲慢と満足に変わってしまうのか。",
+      en: "Getting rewarded drains the purity right out of your energy. The beauty we naturally carry inside gets tainted the moment it actually comes true. How does that pure first spark—that hope we started with—end up turning into dirty arrogance and complacency?",
+      note: "『人生のロゴス』No.11。文語訳は “To receive a reward is a degradation of energy.”。成功や見返りを手にした瞬間に、純粋だった初心が「慢心（complacency）」へと変質してしまう人間の脆さを鋭く突いた一節です。",
+      vocab: [
+        {
+          en: "get rewarded",
+          ja: "報いを受ける、見返りをもらう",
+          detail: "receive a reward の口語表現。get + 過去分詞は話し言葉の受動態として超頻出です。"
+        },
+        {
+          en: "drain ~ out of ...",
+          ja: "…から〜を吸い尽くす、根こそぎ奪う",
+          detail: "「水やエネルギーが抜けていく」イメージ。right out of で「ごっそり・まるごと」と強調できます。"
+        },
+        {
+          en: "get tainted",
+          ja: "汚される、汚濁に塗れる、純粋さを失う",
+          detail: "dirty よりずっと深く「清らかだったものが毒や濁りに染まる」ニュアンスを持つ重要語（taint = 汚点・汚染する）。"
+        },
+        {
+          en: "first spark",
+          ja: "初心、最初に燃えた純粋な情熱の火種",
+          detail: "「初心」を直訳せず spark（火花・ひらめき）で言い換えると、英語ネイティブに感情ごとスッと伝わります。"
+        },
+        {
+          en: "arrogance",
+          ja: "傲慢、思い上がり",
+          detail: "形容詞は arrogant（傲慢な）。成功した人が陥りやすい慢心の代表語。"
+        },
+        {
+          en: "complacency",
+          ja: "自己満足、現状に甘んじた慢心",
+          detail: "単なる良い意味の satisfaction（満足）ではなく、「もう十分だと向上心が止まった危険な満足」を指す上級語彙（形容詞 complacent）。"
+        },
+        {
+          en: "turn into ~",
+          ja: "〜へと変質する、〜に変わってしまう",
+          detail: "become より「別物に変貌する」ニュアンスが強い会話の定番熟語。"
+        }
+      ],
+      grammar: [
+        {
+          pattern: "the moment + S + V（〜するやいなや）",
+          detail: "as soon as の口語的でドラマチックな言い換え。the moment it actually comes true =「それが実際に叶ったその瞬間に」。"
+        },
+        {
+          pattern: "関係代名詞の省略：the beauty (that) we naturally carry inside",
+          detail: "「私たちが本来内に秘めている美しさ」。that を省いて畳みかけることで、話し言葉の自然なリズムが生まれます。"
+        },
+        {
+          pattern: "end up ~ing（結局〜することになってしまう）",
+          detail: "How does A end up turning into B? =「Aはいったいどうして結局Bに変わり果ててしまうのか？」。意図せず悪い結果へ転落する嘆きにドンピシャの構文です。"
+        }
+      ]
+    },
+    {
       id: "logos-nietzsche",
       author: "フリードリヒ・ニーチェ",
       ja: "人間は、克服せらるべき『何ものか』である。",
@@ -69,20 +127,6 @@
       ],
       grammar: [
         { pattern: "the very + 名詞（まさにその〜、〜の極み）", detail: "形容詞の very を the の直後に置くと「まさに〜そのもの」と強い強調になります（例：the very essence = まさに本質）。" }
-      ]
-    },
-    {
-      id: "logos-weil",
-      author: "シモーヌ・ヴェーユ",
-      ja: "報いを受けることは、エネルギーの堕落になる。",
-      en: "To receive a reward is a degradation of energy.",
-      note: "見返りを求めた瞬間に、行為の純粋な熱量は失われるという厳しい精神の教え。",
-      vocab: [
-        { en: "reward", ja: "報い、報酬、見返り", detail: "労力や善行に対して返ってくる対価全般を指します。" },
-        { en: "degradation", ja: "堕落、品位の低下、劣化", detail: "degrade（品位を下げる・劣化させる）の名詞形。エネルギーや魂の質が落ちる強い表現。" }
-      ],
-      grammar: [
-        { pattern: "To不定詞の名詞的用法を主語に置く構文", detail: "To receive ~ is ... のように To不定詞を文頭に据えると、格言・哲学書らしい引き締まった響きになります。" }
       ]
     },
     {
