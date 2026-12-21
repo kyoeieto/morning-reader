@@ -2,7 +2,7 @@
    js/app.js — アプリ本体のUI制御・自動再ページング・各種操作
    ========================================================= */
 (function (global) {
-  const { Storage, Parser, Highlights, Guide, Cloud } = global.MorningReader;
+  const { Storage, Parser, Highlights, Guide, Logos, Cloud } = global.MorningReader;
 
   // 折りたたみスマホ展開時(約650〜750px)でも自然に2カラムになるしきい値
   const TWO_COL_BREAKPOINT = 640;
@@ -14,10 +14,11 @@
   let activeCols = 1;
   let currentNoteFilter = "all";
   let selectedTextCache = "";
-  let currentGuideSubtab = "qa";       // qa | bilingual
+  let currentGuideSubtab = "qa";       // qa | logos | bilingual
   let currentStudyMode = "both";       // both | ja-only | en-only
   let currentSpeechRate = 0.98;
   let currentGuideTag = "all";
+  let currentLogosQuery = "";
   let currentBiFilter = "all";
   let currentBiQuery = "";
 
@@ -123,8 +124,29 @@
     speechRateBtns: document.querySelectorAll("#speechRateGroup [data-speech-rate]"),
     btnStopSpeech: document.getElementById("btnStopSpeech"),
     countBilingual: document.getElementById("countBilingual"),
+    countLogos: document.getElementById("countLogos"),
     guidePanelQa: document.getElementById("guidePanelQa"),
+    guidePanelLogos: document.getElementById("guidePanelLogos"),
     guidePanelBilingual: document.getElementById("guidePanelBilingual"),
+    btnToggleAddLogos: document.getElementById("btnToggleAddLogos"),
+    btnSendLogosToReader: document.getElementById("btnSendLogosToReader"),
+    logosSearch: document.getElementById("logosSearch"),
+    addLogosForm: document.getElementById("addLogosForm"),
+    newLogosAuthor: document.getElementById("newLogosAuthor"),
+    newLogosJa: document.getElementById("newLogosJa"),
+    newLogosEn: document.getElementById("newLogosEn"),
+    newLogosNote: document.getElementById("newLogosNote"),
+    btnSaveNewLogos: document.getElementById("btnSaveNewLogos"),
+    btnCancelNewLogos: document.getElementById("btnCancelNewLogos"),
+    logosList: document.getElementById("logosList"),
+    editLogosModal: document.getElementById("editLogosModal"),
+    btnCloseEditLogos: document.getElementById("btnCloseEditLogos"),
+    btnCancelEditLogos: document.getElementById("btnCancelEditLogos"),
+    btnSaveEditLogos: document.getElementById("btnSaveEditLogos"),
+    editLogosAuthor: document.getElementById("editLogosAuthor"),
+    editLogosJa: document.getElementById("editLogosJa"),
+    editLogosEn: document.getElementById("editLogosEn"),
+    editLogosNote: document.getElementById("editLogosNote"),
     guideTagFilter: document.getElementById("guideTagFilter"),
     btnToggleAddGuide: document.getElementById("btnToggleAddGuide"),
     btnSendGuideToReader: document.getElementById("btnSendGuideToReader"),
@@ -1477,7 +1499,7 @@
     if (!Cloud.getUser()) return;
     clearTimeout(settingsSyncTimer);
     settingsSyncTimer = setTimeout(() => {
-      Cloud.upsertSettings(state.settings, state.customGuides || []);
+      Cloud.upsertSettings(state.settings, state.customGuides || [], state.customLogos || []);
     }, 500);
   }
 
@@ -1545,6 +1567,9 @@
         }
         if (Array.isArray(remote.customGuides)) {
           state.customGuides = remote.customGuides;
+        }
+        if (Array.isArray(remote.customLogos)) {
+          state.customLogos = remote.customLogos;
         }
         state.currentArticleId = mergedArticles.some((a) => a.id === prevArticleId)
           ? prevArticleId
@@ -1731,15 +1756,197 @@
     }
   });
 
-  /* ----- 英会話（通訳ガイドQ&A & 日英対訳まとめ） ----- */
+  /* ----- 英会話（通訳ガイドQ&A & 人生のロゴス & 日英対訳まとめ） ----- */
   function getAllGuideItems() {
     return [...(state.customGuides || []), ...Guide.DEFAULT_GUIDE_ITEMS];
+  }
+
+  function getAllLogosItems() {
+    return [...(state.customLogos || []), ...(Logos?.DEFAULT_LOGOS_ITEMS || [])];
   }
 
   function renderGuide() {
     renderGuideTags();
     renderGuideQaList();
+    renderLogosList();
     renderBilingualList();
+  }
+
+  let editingLogosId = null;
+
+  function openEditLogosModal(item) {
+    editingLogosId = item.id;
+    els.editLogosAuthor.value = item.author || "";
+    els.editLogosJa.value = item.ja || "";
+    els.editLogosEn.value = item.en || "";
+    els.editLogosNote.value = item.note || "";
+    els.editLogosModal.classList.add("open");
+    els.editLogosModal.setAttribute("aria-hidden", "false");
+  }
+
+  function closeEditLogosModal() {
+    editingLogosId = null;
+    els.editLogosModal.classList.remove("open");
+    els.editLogosModal.setAttribute("aria-hidden", "true");
+  }
+
+  els.btnCloseEditLogos.addEventListener("click", closeEditLogosModal);
+  els.btnCancelEditLogos.addEventListener("click", closeEditLogosModal);
+  els.editLogosModal.addEventListener("click", (e) => {
+    if (e.target === els.editLogosModal) closeEditLogosModal();
+  });
+
+  els.btnSaveEditLogos.addEventListener("click", () => {
+    const item = (state.customLogos || []).find((x) => x.id === editingLogosId);
+    if (!item) return;
+    const ja = els.editLogosJa.value.trim();
+    const en = els.editLogosEn.value.trim();
+    if (!ja || !en) {
+      showToast("名言（日本語）と英訳（英語）を入力してください");
+      return;
+    }
+    item.author = els.editLogosAuthor.value.trim() || "人生のロゴス";
+    item.ja = ja;
+    item.en = en;
+    item.note = els.editLogosNote.value.trim();
+    Storage.save(state);
+    syncSettingsDebounced();
+    renderLogosList();
+    renderBilingualList();
+    closeEditLogosModal();
+    showToast("名言を更新しました");
+  });
+
+  function renderLogosList() {
+    const allItems = getAllLogosItems();
+    if (els.countLogos) els.countLogos.textContent = allItems.length;
+
+    const q = currentLogosQuery.trim().toLowerCase();
+    const filtered = allItems.filter((item) => {
+      if (!q) return true;
+      return (
+        (item.author || "").toLowerCase().includes(q) ||
+        (item.ja || "").toLowerCase().includes(q) ||
+        (item.en || "").toLowerCase().includes(q) ||
+        (item.note || "").toLowerCase().includes(q)
+      );
+    });
+
+    els.logosList.innerHTML = "";
+    if (filtered.length === 0) {
+      els.logosList.innerHTML = `<div class="card" style="color:var(--text-sub);font-size:13px;">該当する名言がありません。「＋ 名言を追加」から執行草舟『人生のロゴス』のお気に入りを追加できます。</div>`;
+      return;
+    }
+
+    filtered.forEach((item) => {
+      const isCustom = String(item.id || "").startsWith("custom-logos-");
+      const vocabList = item.vocab || [];
+      const grammarList = item.grammar || [];
+      const totalStudy = vocabList.length + grammarList.length;
+
+      const vocabHtml = vocabList
+        .map(
+          (v) => `
+          <div class="phrase-row">
+            <div class="phrase-text">
+              <div class="phrase-en">${Parser.escapeHtml(v.en)}</div>
+              <div class="phrase-ja">${Parser.escapeHtml(v.ja)}</div>
+              ${v.detail ? `<div class="phrase-detail">${Parser.escapeHtml(v.detail)}</div>` : ""}
+            </div>
+            <div class="note-actions">
+              <button class="speak-btn" data-speak="${Parser.escapeHtml(v.en)}">🔊</button>
+              <button class="speak-btn" data-save-logos-en="${Parser.escapeHtml(v.en)}" data-save-logos-ja="${Parser.escapeHtml(v.ja + (v.detail ? " / " + v.detail : ""))}">＋メモ</button>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      const grammarHtml = grammarList
+        .map(
+          (gr) => `
+          <div class="grammar-row">
+            <div class="grammar-pattern">${Parser.escapeHtml(gr.pattern)}</div>
+            <div class="grammar-detail">${Parser.escapeHtml(gr.detail)}</div>
+          </div>`
+        )
+        .join("");
+
+      const studyBlock = totalStudy > 0
+        ? `
+        <details class="guide-study-details" open>
+          <summary><span>📚 単語・構文・文法解説（${totalStudy}件）</span><span>▾</span></summary>
+          ${vocabHtml ? `<div class="study-section-label">📘 重要単語・熟語 (${vocabList.length})</div><div class="guide-phrases">${vocabHtml}</div>` : ""}
+          ${grammarHtml ? `<div class="study-section-label">🧩 構文・文法ポイント (${grammarList.length})</div><div class="guide-phrases">${grammarHtml}</div>` : ""}
+        </details>`
+        : "";
+
+      const card = document.createElement("div");
+      card.className = "logos-card";
+      card.innerHTML = `
+        <div class="guide-card-head">
+          <span class="tag-chip">${Parser.escapeHtml(item.author || "人生のロゴス")}</span>
+          <div class="note-actions">
+            <button class="speak-btn" data-speak="${Parser.escapeHtml(item.en)}">🔊 発音</button>
+            <button class="speak-btn" data-save-logos-en="${Parser.escapeHtml(item.en)}" data-save-logos-ja="${Parser.escapeHtml(item.ja + "（" + (item.author || "人生のロゴス") + "）")}">＋メモ</button>
+            ${isCustom ? `<button class="article-delete-btn" data-edit-logos="${item.id}" style="color:var(--accent);">✏️ 編集</button>` : ""}
+            ${isCustom ? `<button class="article-delete-btn" data-delete-logos="${item.id}">削除</button>` : ""}
+          </div>
+        </div>
+        <div class="logos-quote-ja${maskClassFor("ja")}">「${Parser.escapeHtml(item.ja)}」</div>
+        <div class="logos-quote-en${maskClassFor("en")}">“${Parser.escapeHtml(item.en)}”</div>
+        ${item.note ? `<div class="bilingual-detail">📝 ${Parser.escapeHtml(item.note)}</div>` : ""}
+        ${studyBlock}
+      `;
+      els.logosList.appendChild(card);
+    });
+
+    bindMaskReveal(els.logosList);
+
+    els.logosList.querySelectorAll("[data-speak]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!Guide.speakEnglish(btn.dataset.speak, currentSpeechRate)) {
+          showToast("このブラウザは音声読み上げに対応していません");
+        }
+      });
+    });
+
+    els.logosList.querySelectorAll("[data-save-logos-en]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const newNote = {
+          id: "note-" + Date.now(),
+          term: btn.dataset.saveLogosEn,
+          category: "英語フレーズ",
+          meaning: btn.dataset.saveLogosJa || "",
+          sourceTitle: "人生のロゴス",
+          createdAt: new Date().toISOString().slice(0, 10)
+        };
+        state.notes.unshift(newNote);
+        Storage.save(state);
+        Cloud.upsertNote(newNote);
+        renderNotes();
+        showToast("用語・メモに保存しました");
+      });
+    });
+
+    els.logosList.querySelectorAll("[data-edit-logos]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = (state.customLogos || []).find((x) => x.id === btn.dataset.editLogos);
+        if (item) openEditLogosModal(item);
+      });
+    });
+
+    els.logosList.querySelectorAll("[data-delete-logos]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.deleteLogos;
+        if (!confirm("この名言を削除しますか？")) return;
+        state.customLogos = (state.customLogos || []).filter((x) => x.id !== id);
+        Storage.save(state);
+        syncSettingsDebounced();
+        renderLogosList();
+        renderBilingualList();
+        showToast("名言を削除しました");
+      });
+    });
   }
 
   function renderGuideTags() {
@@ -1902,7 +2109,8 @@
     const allPairs = Guide.buildBilingualSummary(
       state.articles,
       state.notes,
-      state.customGuides
+      state.customGuides,
+      getAllLogosItems()
     );
     if (els.countBilingual) els.countBilingual.textContent = allPairs.length;
 
@@ -2035,7 +2243,9 @@
       currentGuideSubtab = btn.dataset.guideSubtab;
       els.guideSubTabBtns.forEach((b) => b.classList.toggle("active", b === btn));
       els.guidePanelQa.style.display = currentGuideSubtab === "qa" ? "flex" : "none";
+      els.guidePanelLogos.style.display = currentGuideSubtab === "logos" ? "flex" : "none";
       els.guidePanelBilingual.style.display = currentGuideSubtab === "bilingual" ? "flex" : "none";
+      if (currentGuideSubtab === "logos") renderLogosList();
       if (currentGuideSubtab === "bilingual") renderBilingualList();
     });
   });
@@ -2045,8 +2255,104 @@
       currentStudyMode = btn.dataset.studyMode;
       els.studyModeBtns.forEach((b) => b.classList.toggle("active", b === btn));
       renderGuideQaList();
+      renderLogosList();
       renderBilingualList();
     });
+  });
+
+  els.btnToggleAddLogos.addEventListener("click", () => {
+    const visible = els.addLogosForm.style.display !== "none";
+    els.addLogosForm.style.display = visible ? "none" : "block";
+  });
+
+  els.btnCancelNewLogos.addEventListener("click", () => {
+    els.addLogosForm.style.display = "none";
+  });
+
+  els.logosSearch.addEventListener("input", () => {
+    currentLogosQuery = els.logosSearch.value;
+    renderLogosList();
+  });
+
+  els.btnSaveNewLogos.addEventListener("click", () => {
+    const ja = els.newLogosJa.value.trim();
+    const en = els.newLogosEn.value.trim();
+    if (!ja || !en) {
+      showToast("名言（日本語）と英訳（英語）を入力してください");
+      return;
+    }
+    state.customLogos = state.customLogos || [];
+    state.customLogos.unshift({
+      id: "custom-logos-" + Date.now(),
+      author: els.newLogosAuthor.value.trim() || "執行草舟『人生のロゴス』",
+      ja,
+      en,
+      note: els.newLogosNote.value.trim(),
+      vocab: [],
+      grammar: []
+    });
+    Storage.save(state);
+    syncSettingsDebounced();
+    els.newLogosAuthor.value = "";
+    els.newLogosJa.value = "";
+    els.newLogosEn.value = "";
+    els.newLogosNote.value = "";
+    els.addLogosForm.style.display = "none";
+    renderLogosList();
+    renderBilingualList();
+    showToast("「人生のロゴス」に名言を追加しました");
+  });
+
+  els.btnSendLogosToReader.addEventListener("click", () => {
+    const items = getAllLogosItems();
+    const today = new Date().toISOString().slice(0, 10);
+    const md = [
+      "# 人生のロゴス — 名言 & 英訳コレクション",
+      "",
+      "> 執行草舟『人生のロゴス』およびお気に入りから集めた魂の言葉と英訳集です。",
+      ""
+    ];
+    items.forEach((item, idx) => {
+      md.push(`## ${idx + 1}. ${item.author || "名言"}`);
+      md.push(`> **「${item.ja}」**`);
+      md.push("");
+      md.push(`*“${item.en}”*`);
+      if (item.note) {
+        md.push("");
+        md.push(`📝 ${item.note}`);
+      }
+      if (item.vocab?.length) {
+        md.push("");
+        md.push("| 重要語彙 | 意味・ニュアンス |");
+        md.push("|---|---|");
+        item.vocab.forEach((v) => md.push(`| **${v.en}** | ${(v.ja + (v.detail ? " — " + v.detail : "")).replace(/\|/g, "／")} |`));
+      }
+      if (item.grammar?.length) {
+        md.push("");
+        item.grammar.forEach((gr) => md.push(`- **${gr.pattern}**：${gr.detail}`));
+      }
+      md.push("");
+      md.push("---");
+      md.push("");
+    });
+
+    const newArticle = {
+      id: "art-logos-" + Date.now(),
+      title: "人生のロゴス — 名言 & 英訳コレクション",
+      createdAt: today,
+      markdown: md.join("\n"),
+      highlights: [],
+      progress: 0,
+      source: "guide"
+    };
+    state.articles.unshift(newArticle);
+    state.currentArticleId = newArticle.id;
+    Storage.save(state);
+    Cloud.upsertArticle(newArticle);
+    renderArticleList();
+    switchView("reader");
+    renderCurrentArticle(0);
+    showToast("「人生のロゴス」をリーダー記事に追加しました");
   });
 
   els.speechRateBtns.forEach((btn) => {
@@ -2177,7 +2483,7 @@
 
   // 日英対訳まとめを1本のリーダー記事（見やすい表形式）として保存
   els.btnSendBilingualToReader.addEventListener("click", () => {
-    const pairs = Guide.buildBilingualSummary(state.articles, state.notes, state.customGuides);
+    const pairs = Guide.buildBilingualSummary(state.articles, state.notes, state.customGuides, getAllLogosItems());
     const today = new Date().toISOString().slice(0, 10);
     const md = [
       `# 日英対訳まとめ（${today}）`,

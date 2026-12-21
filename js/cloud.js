@@ -169,11 +169,13 @@
 
     const rawSettings = setRes.data?.settings || null;
     let customGuides = null;
+    let customLogos = null;
     let cleanSettings = null;
     if (rawSettings) {
-      const { _customGuides, ...rest } = rawSettings;
+      const { _customGuides, _customLogos, ...rest } = rawSettings;
       cleanSettings = rest;
       if (Array.isArray(_customGuides)) customGuides = _customGuides;
+      if (Array.isArray(_customLogos)) customLogos = _customLogos;
     }
 
     return {
@@ -181,6 +183,7 @@
       notes: (noteRes.data || []).map(fromNoteRow),
       todos: (todoRes.data || []).map(fromTodoRow),
       customGuides,
+      customLogos,
       settings: cleanSettings
     };
   }
@@ -211,7 +214,8 @@
     if (state.settings) {
       const payload = {
         ...state.settings,
-        _customGuides: Array.isArray(state.customGuides) ? state.customGuides : []
+        _customGuides: Array.isArray(state.customGuides) ? state.customGuides : [],
+        _customLogos: Array.isArray(state.customLogos) ? state.customLogos : []
       };
       const { error } = await client
         .from("user_settings")
@@ -281,11 +285,11 @@
     if (error) console.warn("Cloud deleteTodo error:", error);
   }
 
-  async function upsertSettings(settings, customGuides = null) {
+  async function upsertSettings(settings, customGuides = null, customLogos = null) {
     if (!client || !currentUser || !settings) return;
-    const payload = customGuides !== null
-      ? { ...settings, _customGuides: customGuides }
-      : settings;
+    const payload = { ...settings };
+    if (customGuides !== null) payload._customGuides = customGuides;
+    if (customLogos !== null) payload._customLogos = customLogos;
     const { error } = await client
       .from("user_settings")
       .upsert(

@@ -923,7 +923,7 @@
   }
 
   /* ----- 全ソースから日英対訳まとめを構築（サンプル除外・語彙/文法解説つき） ----- */
-  function buildBilingualSummary(articles = [], notes = [], customGuides = []) {
+  function buildBilingualSummary(articles = [], notes = [], customGuides = [], logosItems = []) {
     const all = [];
     const seen = new Set();
 
@@ -940,6 +940,19 @@
     articles.forEach((article) => {
       const extracted = extractPairsFromArticle(article);
       extracted.forEach(pushValid);
+    });
+
+    (logosItems || []).forEach((item) => {
+      const auto = detectAutoStudyNotes(item.en);
+      pushValid({
+        en: item.en,
+        ja: item.ja,
+        detail: item.note || "",
+        vocab: (item.vocab && item.vocab.length) ? item.vocab : auto.vocab,
+        grammar: (item.grammar && item.grammar.length) ? item.grammar : auto.grammar,
+        sourceType: "logos",
+        sourceLabel: `人生のロゴス (${item.author || "名言"})`
+      });
     });
 
     notes.forEach((note) => {

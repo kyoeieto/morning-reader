@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=0.8.2" />
+  <link rel="stylesheet" href="css/styles.css?v=0.9" />
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +19,7 @@
       <div class="brand">
         <span>📖</span>
         <span class="brand-text">Morning Reader</span>
-        <span class="brand-badge">v0.8.2</span>
+        <span class="brand-badge">v0.9</span>
       </div>
 
       <nav class="nav-tabs" aria-label="メインメニュー">
@@ -122,6 +122,7 @@
           <div class="guide-pinned-inner">
             <div class="pill-group" id="guideSubTabGroup">
               <button class="pill-btn active" data-guide-subtab="qa">🗾 ガイドQ&A</button>
+              <button class="pill-btn" data-guide-subtab="logos">🔥 人生のロゴス (<span id="countLogos">0</span>)</button>
               <button class="pill-btn" data-guide-subtab="bilingual">📖 日英対訳 (<span id="countBilingual">0</span>)</button>
             </div>
 
@@ -180,13 +181,60 @@
               <div class="guide-list" id="guideQaList"></div>
             </div>
 
-            <!-- サブビュー2: 既存ページ・ガイド・メモの日英対訳まとめ -->
+            <!-- サブビュー2: 人生のロゴス（名言 & 英訳コレクション） -->
+            <div id="guidePanelLogos" class="guide-panel" style="display: none;">
+              <div class="card">
+                <div class="form-row-inline" style="justify-content: space-between; margin-bottom: 10px;">
+                  <div>
+                    <h2 style="margin: 0 0 4px; font-size: 17px;">🔥 人生のロゴス — 名言 & 英訳</h2>
+                    <p class="card-desc" style="margin: 0;">
+                      執行草舟『人生のロゴス』の収録名言と英訳・解説です。気に入った一節をどんどん追加して全端末で復習できます。
+                    </p>
+                  </div>
+                </div>
+                <div class="form-row-inline" style="justify-content: space-between; margin-bottom: 10px;">
+                  <div class="form-row-inline">
+                    <button class="icon-btn primary" id="btnToggleAddLogos">＋ 名言を追加</button>
+                    <button class="icon-btn" id="btnSendLogosToReader" title="人生のロゴス集をリーダー記事として保存">📖 リーダー記事化</button>
+                  </div>
+                </div>
+                <input class="input" id="logosSearch" placeholder="著者名・日本語・英語で検索（例：ニーチェ / 愛 / soul）..." />
+
+                <div id="addLogosForm" class="add-guide-form" style="display: none; margin-top: 12px;">
+                  <div class="form-row">
+                    <label class="form-label" for="newLogosAuthor">発言者・出典（例：執行草舟 / 葉隠 / ソクラテス）</label>
+                    <input class="input" id="newLogosAuthor" placeholder="例：執行草舟『人生のロゴス』p.42" />
+                  </div>
+                  <div class="form-row">
+                    <label class="form-label" for="newLogosJa">名言（日本語）</label>
+                    <textarea class="textarea" id="newLogosJa" style="min-height: 68px; font-family: inherit;" placeholder="気に入った名言・一節を入力..."></textarea>
+                  </div>
+                  <div class="form-row">
+                    <label class="form-label" for="newLogosEn">英訳（英語）</label>
+                    <textarea class="textarea" id="newLogosEn" style="min-height: 68px; font-family: inherit;" placeholder="English translation..."></textarea>
+                  </div>
+                  <div class="form-row">
+                    <label class="form-label" for="newLogosNote">メモ・解説・感想（任意）</label>
+                    <input class="input" id="newLogosNote" placeholder="心に残った理由や単語・文法のメモなど" />
+                  </div>
+                  <div class="form-row-inline">
+                    <button class="icon-btn primary" id="btnSaveNewLogos">💾 追加する</button>
+                    <button class="icon-btn" id="btnCancelNewLogos">閉じる</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="guide-list" id="logosList"></div>
+            </div>
+
+            <!-- サブビュー3: 既存ページ・ガイド・メモの日英対訳まとめ -->
             <div id="guidePanelBilingual" class="guide-panel" style="display: none;">
               <div class="card">
                 <div class="form-row-inline" style="justify-content: space-between; margin-bottom: 10px;">
                   <div class="pill-group" id="bilingualFilterGroup" style="flex-wrap: wrap;">
                     <button class="pill-btn active" data-bi-filter="all">すべて</button>
                     <button class="pill-btn" data-bi-filter="article">📄 保存済み記事</button>
+                    <button class="pill-btn" data-bi-filter="logos">🔥 人生のロゴス</button>
                     <button class="pill-btn" data-bi-filter="guide">🗾 通訳ガイド</button>
                     <button class="pill-btn" data-bi-filter="note">📝 用語・メモ</button>
                   </div>
@@ -278,6 +326,38 @@
   <div class="selection-popover" id="selectionPopover">
     <button id="btnSelectionHighlight">🖍 ハイライト</button>
     <button id="btnSelectionNote">📝 用語メモへ保存</button>
+  </div>
+
+  <!-- 人生のロゴス編集モーダル -->
+  <div class="modal-backdrop" id="editLogosModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-labelledby="editLogosModalTitle">
+      <div class="modal-header">
+        <h3 id="editLogosModalTitle">✏️ 名言を編集（人生のロゴス）</h3>
+        <button class="icon-btn" id="btnCloseEditLogos">✕</button>
+      </div>
+      <div class="modal-section">
+        <div class="form-row">
+          <label class="form-label" for="editLogosAuthor">発言者・出典</label>
+          <input class="input" id="editLogosAuthor" />
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="editLogosJa">名言（日本語）</label>
+          <textarea class="textarea" id="editLogosJa" style="min-height: 76px; font-family: inherit;"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="editLogosEn">英訳（英語）</label>
+          <textarea class="textarea" id="editLogosEn" style="min-height: 76px; font-family: inherit;"></textarea>
+        </div>
+        <div class="form-row">
+          <label class="form-label" for="editLogosNote">メモ・解説</label>
+          <input class="input" id="editLogosNote" />
+        </div>
+        <div class="form-row-inline">
+          <button class="icon-btn primary" id="btnSaveEditLogos">💾 保存する</button>
+          <button class="icon-btn" id="btnCancelEditLogos">キャンセル</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- メモ編集モーダル -->
@@ -497,11 +577,12 @@
 
   <!-- ローカルの index.html ダブルクリックでも動く順番読み込み -->
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="js/storage.js?v=0.8.2"></script>
-  <script defer src="js/parser.js?v=0.8.2"></script>
-  <script defer src="js/highlights.js?v=0.8.2"></script>
-  <script defer src="js/guide.js?v=0.8.2"></script>
-  <script defer src="js/cloud.js?v=0.8.2"></script>
-  <script defer src="js/app.js?v=0.8.2"></script>
+  <script defer src="js/storage.js?v=0.9"></script>
+  <script defer src="js/parser.js?v=0.9"></script>
+  <script defer src="js/highlights.js?v=0.9"></script>
+  <script defer src="js/guide.js?v=0.9"></script>
+  <script defer src="js/logos.js?v=0.9"></script>
+  <script defer src="js/cloud.js?v=0.9"></script>
+  <script defer src="js/app.js?v=0.9"></script>
 </body>
 </html>
