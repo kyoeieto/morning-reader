@@ -184,37 +184,93 @@
     }
   }
 
-  /* ==================== Gemini 呼び出し（AI Studio / Vertex AI AQキー自動両対応） ==================== */
+  /* ==================== Gemini 呼び出し（最新モデル自動選択 + AI Studio / Vertex AI両対応） ==================== */
+  let resolvedTextEndpoint = null;
+
+  async function discoverFlashModel(apiKey) {
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+        { headers: { "x-goog-api-key": apiKey } }
+      );
+      if (!res.ok) return null;
+      const data = await res.json();
+      const models = Array.isArray(data?.models) ? data.models : [];
+      const usable = models.filter((m) =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes("generateContent") &&
+        /gemini/i.test(m.name || "") &&
+        !/tts|embedding|image|vision|audio|aqa/i.test(m.name || "")
+      );
+      // flash 系を優先し、新しいバージョン順（名前の降順）に選ぶ
+      const flash = usable.filter((m) => /flash/i.test(m.name || ""));
+      const pool = flash.length ? flash : usable;
+      if (!pool.length) return null;
+      pool.sort((a, b) => String(b.name).localeCompare(String(a.name)));
+      return String(pool[0].name).replace(/^models\//, "");
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function callGeminiText(apiKey, bodyObj) {
-    const endpoints = [
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`
+    const modelCandidates = [
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-2.5-flash-lite",
+      "gemini-3.0-flash"
     ];
+
+    const buildUrls = (model) => [
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+    ];
+
+    const triedUrls = [];
+    if (resolvedTextEndpoint) {
+      triedUrls.push(resolvedTextEndpoint);
+    }
+    modelCandidates.forEach((m) => {
+      buildUrls(m).forEach((u) => {
+        if (!triedUrls.includes(u)) triedUrls.push(u);
+      });
+    });
 
     let lastStatus = 0;
     let lastErr = "";
 
-    for (let i = 0; i < endpoints.length; i += 1) {
-      const res = await fetch(endpoints[i], {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify(bodyObj)
-      });
-
-      if (res.ok) {
-        return await res.json();
+    const tryList = async (urls) => {
+      for (let i = 0; i < urls.length; i += 1) {
+        const res = await fetch(urls[i], {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify(bodyObj)
+        });
+        if (res.ok) {
+          resolvedTextEndpoint = urls[i];
+          return await res.json();
+        }
+        lastStatus = res.status;
+        lastErr = await res.text().catch(() => "");
+        if (res.status === 404 || res.status === 400 || res.status === 401 || res.status === 403) {
+          continue;
+        }
+        break;
       }
+      return null;
+    };
 
-      lastStatus = res.status;
-      lastErr = await res.text().catch(() => "");
-      // AQキーで最初のエンドポイントが400/401/403なら次のVertex AIエンドポイントへ自動フォールバック
-      if (i === 0 && (res.status === 400 || res.status === 401 || res.status === 403)) {
-        continue;
-      }
-      break;
+    const result = await tryList(triedUrls);
+    if (result) return result;
+
+    // 候補モデルがすべて404等の場合、APIキーで利用可能な最新モデルを動的検出して再試行
+    const discovered = await discoverFlashModel(apiKey);
+    if (discovered) {
+      const discoveredResult = await tryList(buildUrls(discovered));
+      if (discoveredResult) return discoveredResult;
     }
 
     throw new Error(`Gemini APIエラー (${lastStatus}): ${lastErr.slice(0, 140)}`);

@@ -309,36 +309,58 @@
     let blob = null;
 
     if (apiKey) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: `Read the following calmly, clearly, and naturally in spoken English:\n${text}` }] }],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: voice }
-                }
-              }
+      const ttsModels = [
+        "gemini-3.8-flash-lite-tts",
+        "gemini-3.8-flash-tts",
+        "gemini-2.5-flash-preview-tts"
+      ];
+      const payload = JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: `Read the following calmly, clearly, and naturally in spoken English:\n${text}` }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: voice }
             }
-          })
+          }
         }
-      );
+      });
 
-      if (!res.ok) {
-        const detail = await res.text().catch(() => "");
-        throw new Error(`Gemini TTSエラー (${res.status}) ${detail.slice(0, 80)}`);
+      let data = null;
+      let lastErrMsg = "";
+      for (let i = 0; i < ttsModels.length && !data; i += 1) {
+        const m = ttsModels[i];
+        const urls = [
+          `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:generateContent?key=${encodeURIComponent(apiKey)}`
+        ];
+        for (let j = 0; j < urls.length; j += 1) {
+          const res = await fetch(urls[j], {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
+            body: payload
+          });
+          if (res.ok) {
+            data = await res.json();
+            break;
+          }
+          const detail = await res.text().catch(() => "");
+          lastErrMsg = `Gemini TTSエラー (${res.status}) ${detail.slice(0, 80)}`;
+        }
       }
 
-      const data = await res.json();
+      if (!data) {
+        throw new Error(lastErrMsg || "Gemini TTSの呼び出しに失敗しました");
+      }
+
       const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
       if (!part?.data) throw new Error("Gemini TTSの応答に音声データがありません");
       const raw = base64ToBytes(part.data);
       const isPcm = /pcm|L16/i.test(part.mimeType || "");
-      blob = isPcm ? pcmToWavBlob(raw, 24000) : new Blob([raw], { type: part.mimeType || "audio/mpeg" });
+      blob = isPcm ? pcmToWavBlob(raw, 24000) : new Blob([raw], { type: part.mimeType || "audio/wav" });
     } else {
       if (!endpoint) {
         throw new Error("APIキーまたはAI音声エンドポイントが未設定です");
