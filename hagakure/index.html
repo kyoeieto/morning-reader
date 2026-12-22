@@ -187,19 +187,25 @@
 
       <div class="form-group">
         <label class="form-label" for="geminiApiKeyInput">Google AI Studio APIキー（口語英訳・文法解説・AI音声に共通使用）</label>
-        <input
-          class="input en"
-          id="geminiApiKeyInput"
-          name="hagakure_ai_key_noautofill"
-          type="text"
-          autocomplete="off"
-          autocorrect="off"
-          autocapitalize="off"
-          spellcheck="false"
-          placeholder="AIzaSy...（Google AI Studio のキーを貼り付け）"
-        />
-        <div class="form-hint" id="apiKeyHint">
-          <code>AIza</code> から始まる Google AI Studio のキーを1度入れるだけで、口語英訳・単語・文法解説の自動生成とAI音声の両方が使えます。
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input
+            class="input en"
+            id="geminiApiKeyInput"
+            name="hagakure_ai_key_noautofill"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="AIzaSy...（Google AI Studio のキーを貼り付け）"
+          />
+          <button type="button" class="btn btn-seal btn-sm" id="btnSaveApiKey">保存</button>
+        </div>
+        <div class="form-hint" id="apiKeyStatus">
+          <code>AIza</code> から始まる Google AI Studio のキーを貼り付けて「保存」を押してください。
+        </div>
+        <div style="margin-top:4px;">
+          <button type="button" class="btn btn-sm" id="btnTestApiKey">APIキーの接続テスト</button>
         </div>
       </div>
 

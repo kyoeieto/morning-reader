@@ -729,10 +729,44 @@
       .filter((g) => g.pattern);
   }
 
+  function updateApiKeyStatusText() {
+    const el = $("apiKeyStatus");
+    if (!el) return;
+    const key = getGeminiApiKey();
+    if (!key) {
+      el.innerHTML = "未設定です。<code>AIza</code> から始まる Google AI Studio のキーを貼り付けて「保存」を押してください。";
+      return;
+    }
+    const masked = key.length > 10 ? `${key.slice(0, 6)}...${key.slice(-4)}（${key.length}文字）` : `${key.length}文字`;
+    if (key.startsWith("AIza")) {
+      el.innerHTML = `✅ 保存済み：<code>${escapeHtml(masked)}</code>`;
+    } else {
+      el.innerHTML = `⚠️ 保存済みですが <code>AIza</code> で始まっていません（<code>${escapeHtml(masked)}</code>）。正しい Google AI Studio のキーか確認してください。`;
+    }
+  }
+
+  function saveApiKeyFromInput(silent) {
+    const input = $("geminiApiKeyInput");
+    if (!input) return "";
+    // 空白や改行をすべて除去して保存
+    const key = input.value.replace(/\s+/g, "").trim();
+    input.value = key;
+    setGeminiApiKey(key);
+    HG.Speech.setPrefs({ geminiApiKey: key });
+    updateApiKeyStatusText();
+    if (!silent) {
+      if (!key) showToast("APIキーを消去しました");
+      else if (!key.startsWith("AIza")) showToast("キーを保存しましたが「AIza」で始まっていません。ご確認ください");
+      else showToast("APIキーを保存しました");
+    }
+    return key;
+  }
+
   /* ==================== 音声・AI設定モーダル ==================== */
   function openSpeechModal() {
     const prefs = HG.Speech.getPrefs();
     $("geminiApiKeyInput").value = getGeminiApiKey();
+    updateApiKeyStatusText();
     $("speechEngineSelect").value = prefs.engine || "device";
     $("aiVoiceSelect").value = prefs.aiVoice || "Kore";
     $("ttsEndpointInput").value = prefs.ttsEndpoint || HG.Cloud.DEFAULT_TTS_ENDPOINT;
@@ -1113,15 +1147,43 @@
 
     // 音声・AI設定モーダル
     $("btnOpenSpeech").addEventListener("click", openSpeechModal);
-    $("geminiApiKeyInput").addEventListener("change", (e) => {
-      const key = e.target.value.trim();
-      if (key && !key.startsWith("AIza")) {
-        showToast("Google AI Studio のキーは通常「AIza」で始まります。正しいキーかご確認ください");
-      } else {
-        showToast(key ? "APIキーをこの端末に保存しました" : "APIキーを消去しました");
+    $("geminiApiKeyInput").addEventListener("input", () => saveApiKeyFromInput(true));
+    $("btnSaveApiKey").addEventListener("click", () => saveApiKeyFromInput(false));
+    $("btnTestApiKey").addEventListener("click", async () => {
+      const key = saveApiKeyFromInput(true);
+      const statusEl = $("apiKeyStatus");
+      if (!key) {
+        showToast("先にAPIキーを貼り付けてください");
+        return;
       }
-      setGeminiApiKey(key);
-      HG.Speech.setPrefs({ geminiApiKey: key });
+      const btn = $("btnTestApiKey");
+      btn.disabled = true;
+      btn.textContent = "接続確認中...";
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
+          }
+        );
+        if (res.ok) {
+          statusEl.innerHTML = "✅ <strong>接続テスト成功！</strong> 口語英訳・文法解説・AI音声がそのまま使えます。";
+          showToast("APIキーの接続確認OK！");
+        } else {
+          const err = await res.text().catch(() => "");
+          statusEl.innerHTML = `❌ <strong>接続エラー (${res.status})</strong>：キーが無効か制限されています。Google AI Studio で新しく発行した <code>AIza...</code> のキーを貼り直してください。`;
+          console.warn("API key test failed:", err);
+          showToast("APIキーが無効です（エラー " + res.status + "）");
+        }
+      } catch (err) {
+        statusEl.textContent = "通信エラー: " + (err.message || err);
+        showToast("通信エラーが発生しました");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "APIキーの接続テスト";
+      }
     });
     $("speechEngineSelect").addEventListener("change", (e) => {
       state.prefs.engine = e.target.value;
