@@ -143,6 +143,22 @@
           </div>
         </div>
 
+        <div class="ai-gen-box" id="aiFollowupBox" style="margin-top:10px; display:none; background:var(--gold-soft); border-color:color-mix(in srgb, var(--gold) 40%, transparent);">
+          <label class="form-label" for="qAiFollowup" style="margin:0; color:var(--gold);">＋ この単語や部分も解説してほしい（AIに追加依頼）</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input
+              class="input"
+              id="qAiFollowup"
+              type="text"
+              placeholder="例：tremble のニュアンス／whatever の使い方も詳しく"
+            />
+            <button type="button" class="btn btn-seal btn-sm" id="btnAiFollowup">✨ 追記する</button>
+          </div>
+          <div class="form-hint" id="aiFollowupStatus">
+            いまある英訳・解説は残したまま、指定した単語や構文の解説だけを下に追記します。
+          </div>
+        </div>
+
         <details class="study-details" id="manualFieldsDetails" style="margin-top:12px;">
           <summary>生成結果を確認・手直しする（口語英訳・解説・単語・文法）</summary>
           <div class="study-body" style="margin-top:12px;">

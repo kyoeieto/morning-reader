@@ -317,6 +317,49 @@
     return parsed;
   }
 
+  /* ==================== AIへの追加解説リクエスト（既存を保って追記） ==================== */
+  async function generateFollowupWithAi(params) {
+    const apiKey = getGeminiApiKey();
+    if (!apiKey) {
+      throw new Error("NO_API_KEY");
+    }
+
+    const prompt = [
+      "あなたは英語学習者に寄り添う一流のバイリンガル講師です。",
+      "ユーザーはすでに以下の日本語名言と口語英訳・解説を持っており、特定の単語・表現・文法について【追加解説】を求めています。",
+      "",
+      `【日本語原文】${params.ja}`,
+      `【口語英訳】${params.en}`,
+      `【既存の単語・熟語解説】${params.existingVocab || "なし"}`,
+      `【既存の構文・文法解説】${params.existingGrammar || "なし"}`,
+      "",
+      `【ユーザーからの追加解説リクエスト】${params.request}`,
+      "",
+      "【厳守ルール】",
+      "1. リクエストされた単語・熟語・表現・ニュアンス・文法について、分かりやすく丁寧に解説すること。",
+      "2. 単語や熟語・表現の解説は add_vocab（[{en, ja, detail}]）に入れ、構文・文法・ニュアンス比較や例文などの解説は add_grammar（[{pattern, detail}]）に入れること（必要な方だけでも両方でも可）。",
+      "3. 既存の解説を重複して書き直さず、今回新しく追記すべき項目だけを返すこと。",
+      "4. 必ず次の JSON 形式だけを返し、マークダウン記法は含めないこと：",
+      '{"add_vocab":[{"en":"...","ja":"...","detail":"..."}],"add_grammar":[{"pattern":"...","detail":"..."}]}'
+    ].join("\n");
+
+    const data = await callGeminiText(apiKey, {
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.4
+      }
+    });
+
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    return {
+      add_vocab: Array.isArray(parsed?.add_vocab) ? parsed.add_vocab : [],
+      add_grammar: Array.isArray(parsed?.add_grammar) ? parsed.add_grammar : []
+    };
+  }
+
   /* ==================== テーマ・音声UI反映 ==================== */
   function applyTheme() {
     const theme = state.prefs.theme === "sumi" ? "sumi" : "washi";
@@ -739,7 +782,12 @@
     const delBtn = $("btnDeleteQuote");
     const details = $("manualFieldsDetails");
     const statusEl = $("aiGenStatus");
+    const followupBox = $("aiFollowupBox");
+    const followupInput = $("qAiFollowup");
+    const followupStatus = $("aiFollowupStatus");
     statusEl.textContent = "日本語原文を入れるだけで、自然な口語英訳・背景解説・単語/熟語・構文/文法解説を自動で作成します。";
+    followupInput.value = "";
+    followupStatus.textContent = "いまある英訳・解説は残したまま、指定した単語や構文の解説だけを下に追記します。";
 
     if (quoteId) {
       const target = getAllQuotes().find((x) => x.id === quoteId);
@@ -754,6 +802,7 @@
       $("qVocab").value = formatVocabLines(target.vocab);
       $("qGrammar").value = formatGrammarLines(target.grammar);
       details.open = true;
+      followupBox.style.display = target.en ? "flex" : "none";
 
       const isCustomOnly = state.customLogos.some((x) => x.id === target.id) &&
         !HG.Quotes.DEFAULT_QUOTES.some((d) => d.id === target.id);
@@ -772,6 +821,7 @@
       $("qVocab").value = "";
       $("qGrammar").value = "";
       details.open = false;
+      followupBox.style.display = "none";
       delBtn.style.display = "none";
     }
     $("quoteModal").classList.add("open");
@@ -1130,6 +1180,7 @@
         $("qVocab").value = formatVocabLines(res.vocab);
         $("qGrammar").value = formatGrammarLines(res.grammar);
         $("manualFieldsDetails").open = true;
+        $("aiFollowupBox").style.display = "flex";
         statusEl.textContent = "✨ 口語英訳・単語・文法解説を生成しました！内容を確認して「保存する」を押してください。";
         showToast("口語英訳と解説を生成しました");
       } catch (err) {
@@ -1144,6 +1195,69 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "✨ AIで自動生成";
+      }
+    });
+
+    // 編集画面から「この単語・部分も解説してほしい」をAIに追加依頼
+    $("btnAiFollowup").addEventListener("click", async () => {
+      const reqText = $("qAiFollowup").value.trim();
+      const ja = $("qJa").value.trim();
+      const en = $("qEn").value.trim();
+      if (!reqText) {
+        showToast("解説してほしい単語や部分を入力してください");
+        $("qAiFollowup").focus();
+        return;
+      }
+      if (!en) {
+        showToast("先に口語英訳を作成してください");
+        return;
+      }
+
+      const btn = $("btnAiFollowup");
+      const statusEl = $("aiFollowupStatus");
+      btn.disabled = true;
+      btn.textContent = "作成中...";
+      statusEl.textContent = `「${reqText}」の解説を作成しています...`;
+
+      try {
+        const res = await generateFollowupWithAi({
+          ja,
+          en,
+          existingVocab: $("qVocab").value.trim(),
+          existingGrammar: $("qGrammar").value.trim(),
+          request: reqText
+        });
+
+        const addedVocab = formatVocabLines(res.add_vocab);
+        const addedGrammar = formatGrammarLines(res.add_grammar);
+
+        if (addedVocab) {
+          const curV = $("qVocab").value.trim();
+          $("qVocab").value = curV ? `${curV}\n${addedVocab}` : addedVocab;
+        }
+        if (addedGrammar) {
+          const curG = $("qGrammar").value.trim();
+          $("qGrammar").value = curG ? `${curG}\n${addedGrammar}` : addedGrammar;
+        }
+
+        const totalAdded = res.add_vocab.length + res.add_grammar.length;
+        $("manualFieldsDetails").open = true;
+        $("qAiFollowup").value = "";
+        statusEl.textContent = totalAdded > 0
+          ? `✨ ${totalAdded}件の解説を追記しました！内容を確認して「保存する」を押してください。`
+          : "追記する項目が見つかりませんでした。別の聞き方でお試しください。";
+        showToast(totalAdded > 0 ? `${totalAdded}件の解説を追記しました` : "解説を追加できませんでした");
+      } catch (err) {
+        if (err && err.message === "NO_API_KEY") {
+          statusEl.textContent = "先に右上の「音声・AI」でAPIキーを設定してください。";
+          openSpeechModal();
+        } else {
+          statusEl.textContent = "追加解説の生成に失敗しました: " + (err.message || err);
+          showToast("追加解説の生成に失敗しました");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ 追記する";
       }
     });
 
