@@ -43,9 +43,14 @@
         <input
           type="search"
           id="searchInput"
+          name="hagakure_quote_filter"
           class="search-input"
           placeholder="言葉・著者・英訳・感応メモを検索…"
           autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          readonly
         />
         <button class="btn btn-sm" id="btnExpandAll" title="語彙・構文解説をすべて開閉">解説を全開</button>
       </div>
@@ -262,7 +267,7 @@
       <form id="cloudAuthForm">
         <div class="form-group">
           <label class="form-label" for="authEmail">メールアドレス</label>
-          <input class="input en" id="authEmail" type="email" autocomplete="email" required />
+          <input class="input en" id="authEmail" name="username" type="email" autocomplete="username" required />
         </div>
         <div class="form-group">
           <label class="form-label" for="authPassword">パスワード</label>

@@ -829,8 +829,17 @@
       renderMokusou();
     });
 
-    // 検索・一括開閉
-    $("searchInput").addEventListener("input", (e) => {
+    // 検索・一括開閉（ブラウザのパスワード自動入力が検索欄にメアドを入れるのを防止）
+    const searchEl = $("searchInput");
+    searchEl.value = "";
+    const unlockSearch = () => {
+      if (searchEl.hasAttribute("readonly")) {
+        searchEl.removeAttribute("readonly");
+      }
+    };
+    searchEl.addEventListener("pointerdown", unlockSearch);
+    searchEl.addEventListener("focus", unlockSearch);
+    searchEl.addEventListener("input", (e) => {
       state.search = e.target.value;
       renderQuoteList();
     });
