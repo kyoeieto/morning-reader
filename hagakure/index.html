@@ -26,9 +26,9 @@
       </div>
 
       <div class="topbar-actions">
-        <button class="btn btn-seal btn-sm" id="btnOpenMokusou" title="1語ずつ静かに向き合う">黙想</button>
-        <button class="btn btn-sm" id="btnOpenAdd" title="名言を新しく追加">＋追加</button>
-        <button class="btn btn-sm" id="btnOpenSpeech" title="英語音声・AI音声の設定">音声</button>
+        <button class="btn btn-seal btn-sm" id="btnOpenAdd" title="著作を選んで名言を追加（AI口語英訳・解説つき）">＋追加</button>
+        <button class="btn btn-sm" id="btnOpenMokusou" title="1語ずつ静かに向き合う">黙想</button>
+        <button class="btn btn-sm" id="btnOpenSpeech" title="英語音声・AI設定">音声・AI</button>
         <button class="btn btn-sm" id="btnToggleTheme" title="和紙 / 墨夜テーマ切替">墨夜</button>
         <button class="btn btn-sm" id="btnOpenCloud" title="クラウド同期・ログイン">
           <span class="sync-dot" id="syncDot"></span>
@@ -37,29 +37,8 @@
       </div>
     </header>
 
-    <!-- ==================== 冒頭：西行の歌 ==================== -->
-    <section class="epigraph" aria-label="西行の歌">
-      <p class="epigraph-waka">葉隠れに 散りとどまれる 花のみぞ<br />忍びし人に 逢ふ心地する</p>
-      <div class="epigraph-author">―― 西行</div>
-    </section>
-
-    <!-- ==================== 今日の一語 ==================== -->
-    <section class="today-card" id="todayCard" aria-label="今日の一語">
-      <div class="today-header">
-        <span class="today-label">今日の一語</span>
-        <div class="today-actions">
-          <button class="btn btn-sm" id="btnTodayPlay">▶ 聴く (0.7x)</button>
-          <button class="btn btn-sm" id="btnTodayMokusou">黙想で向き合う</button>
-          <button class="btn btn-sm btn-ghost" id="btnTodayShuffle" title="別の語を引く">別の語を引く</button>
-        </div>
-      </div>
-      <p class="today-ja" id="todayJa"></p>
-      <div class="today-meta" id="todayMeta"></div>
-      <div class="today-en" id="todayEn"></div>
-    </section>
-
     <!-- ==================== フィルター・検索・音声バー ==================== -->
-    <section class="controls-bar" aria-label="絞り込みと音声操作">
+    <section class="controls-bar" style="margin-top: 16px;" aria-label="絞り込みと音声操作">
       <div class="search-row">
         <input
           type="search"
@@ -129,42 +108,60 @@
         <input type="hidden" id="qId" />
 
         <div class="form-group">
-          <label class="form-label" for="qBook">著作・分類</label>
-          <input class="input" id="qBook" list="bookOptionsList" placeholder="例：『葉隠』 / 『人生のロゴス』 / 『超葉隠論』 / 『生くる』" />
-          <datalist id="bookOptionsList"></datalist>
+          <label class="form-label" for="qBookSelect">1. 著作を選択 *</label>
+          <select class="select" id="qBookSelect"></select>
+          <input
+            class="input"
+            id="qBookCustom"
+            style="display:none; margin-top:6px;"
+            placeholder="新しい著作名を入力（例：『友よ』）"
+          />
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="qAuthor">著者・出典</label>
-          <input class="input" id="qAuthor" placeholder="例：執行草舟『人生のロゴス』 / 山本常朝『葉隠』" required />
+          <label class="form-label" for="qAuthor">著者・出典（著作選択で自動入力）</label>
+          <input class="input" id="qAuthor" placeholder="例：執行草舟『生くる』 / 山本常朝『葉隠』" />
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="qJa">日本語（原文）*</label>
-          <textarea class="textarea" id="qJa" placeholder="心に刻む言葉を入力…" required></textarea>
+          <label class="form-label" for="qJa">2. 日本語（原文）を入力 *</label>
+          <textarea class="textarea" id="qJa" style="min-height:96px;" placeholder="心に刻む日本語の原文を入力してください…" required></textarea>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="qEn">口語英訳</label>
-          <textarea class="textarea en" id="qEn" placeholder="Natural spoken English translation..."></textarea>
+        <div class="ai-gen-box">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span class="form-label" style="margin:0; color:var(--seal);">3. 口語英訳・単語・文法解説</span>
+            <button type="button" class="btn btn-seal btn-sm" id="btnAiGenerate">✨ AIで自動生成</button>
+          </div>
+          <div class="form-hint" id="aiGenStatus">
+            日本語原文を入れるだけで、自然な口語英訳・背景解説・単語/熟語・構文/文法解説を自動で作成します。
+          </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="qNote">背景・思想解説</label>
-          <textarea class="textarea" id="qNote" placeholder="言葉の背景や意味合い…"></textarea>
-        </div>
+        <details class="study-details" id="manualFieldsDetails" style="margin-top:12px;">
+          <summary>生成結果を確認・手直しする（口語英訳・解説・単語・文法）</summary>
+          <div class="study-body" style="margin-top:12px;">
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label" for="qEn">口語英訳</label>
+              <textarea class="textarea en" id="qEn" placeholder="Natural spoken English translation..."></textarea>
+            </div>
 
-        <div class="form-group">
-          <label class="form-label" for="qVocab">単語・熟語解説（1行1項目）</label>
-          <div class="form-hint">書式：<code>英語表現 | 日本語訳 | 解説</code>（解説は省略可）</div>
-          <textarea class="textarea en" id="qVocab" placeholder="set sail | 出航する、船出する | 挑戦へ踏み出す定番熟語"></textarea>
-        </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label" for="qNote">背景・思想解説</label>
+              <textarea class="textarea" id="qNote" placeholder="言葉の背景や意味合い…"></textarea>
+            </div>
 
-        <div class="form-group">
-          <label class="form-label" for="qGrammar">構文・文法解説（1行1項目）</label>
-          <div class="form-hint">書式：<code>構文パターン | 解説</code></div>
-          <textarea class="textarea" id="qGrammar" placeholder="the moment + S + V | 〜するやいなや"></textarea>
-        </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label" for="qVocab">単語・熟語解説（1行1項目：英語 | 訳 | 解説）</label>
+              <textarea class="textarea en" id="qVocab" placeholder="set sail | 出航する、船出する | 挑戦へ踏み出す定番熟語"></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="qGrammar">構文・文法解説（1行1項目：構文 | 解説）</label>
+              <textarea class="textarea" id="qGrammar" placeholder="the moment + S + V | 〜するやいなや"></textarea>
+            </div>
+          </div>
+        </details>
 
         <div class="modal-actions">
           <button type="button" class="btn" id="btnDeleteQuote" style="margin-right:auto; color:var(--seal); display:none;">削除</button>
@@ -175,21 +172,37 @@
     </div>
   </div>
 
-  <!-- ==================== 音声設定モーダル ==================== -->
-  <div class="modal-backdrop" id="speechModal" role="dialog" aria-modal="true" aria-label="英語音声設定">
+  <!-- ==================== 音声・AI設定モーダル ==================== -->
+  <div class="modal-backdrop" id="speechModal" role="dialog" aria-modal="true" aria-label="音声・AI設定">
     <div class="modal-panel">
       <div class="modal-head">
-        <h2 class="modal-title">英語音声の設定</h2>
+        <h2 class="modal-title">英語音声・AI自動生成の設定</h2>
         <button class="btn btn-sm btn-ghost" data-close-modal="speechModal">✕</button>
       </div>
+
+      <div class="form-group">
+        <label class="form-label" for="geminiApiKeyInput">Google AI Studio APIキー（口語英訳・文法解説・AI音声に共通使用）</label>
+        <input
+          class="input en"
+          id="geminiApiKeyInput"
+          type="password"
+          autocomplete="off"
+          placeholder="AIzaSy...（この端末内にのみ保存）"
+        />
+        <div class="form-hint">
+          キーを1度入れるだけで、「＋追加」時の口語英訳・単語・文法解説の自動生成と、自然なAI音声（Gemini TTS）の両方がすぐ使えます。
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
 
       <div class="form-group">
         <label class="form-label" for="speechEngineSelect">音声エンジン</label>
         <select class="select" id="speechEngineSelect">
           <option value="device">端末音声（無料・オフライン可・自然声優先）</option>
-          <option value="ai">AI音声（Gemini TTS / Google Cloud TTS + 端末キャッシュ）</option>
+          <option value="ai">AI音声（Gemini TTS + 端末キャッシュ）</option>
         </select>
-        <div class="form-hint">AI音声は1度聴いた英文を端末内に保存（IndexedDB）するため、2回目以降は通信ゼロで即再生されます。</div>
+        <div class="form-hint">AI音声は1度聴いた英文を端末内に保存するため、2回目以降は通信ゼロで即再生されます。</div>
       </div>
 
       <div id="deviceVoiceSection">
@@ -202,7 +215,7 @@
 
       <div id="aiVoiceSection" style="display:none;">
         <div class="form-group">
-          <label class="form-label" for="aiVoiceSelect">AIボイス（Gemini TTS / Cloud TTS）</label>
+          <label class="form-label" for="aiVoiceSelect">AIボイス</label>
           <select class="select" id="aiVoiceSelect">
             <option value="Kore">Kore（落ち着いた明瞭な声・おすすめ）</option>
             <option value="Charon">Charon（深く重厚な低音・格言向き）</option>
@@ -212,14 +225,15 @@
           </select>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="ttsEndpointInput">Supabase Edge Function URL</label>
-          <input class="input en" id="ttsEndpointInput" placeholder="https://jjddhfflpcvmlhmnhrlq.supabase.co/functions/v1/tts" />
-        </div>
-
-        <div class="info-box">
-          AI音声を使うには、Supabase の Edge Function（<code>tts</code>）を1度だけ配備し、<code>GEMINI_API_KEY</code>（Google AI Studio）または <code>GOOGLE_CLOUD_TTS_API_KEY</code> を設定します。未配備の間は自動で端末音声にフォールバックします。
-        </div>
+        <details class="study-details" style="margin-bottom:12px;">
+          <summary>上級設定：Supabase Edge Function 経由で使う場合</summary>
+          <div class="study-body">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="ttsEndpointInput">Edge Function URL（APIキー未入力時に使用）</label>
+              <input class="input en" id="ttsEndpointInput" placeholder="https://jjddhfflpcvmlhmnhrlq.supabase.co/functions/v1/tts" />
+            </div>
+          </div>
+        </details>
 
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
           <button type="button" class="btn btn-sm" id="btnClearAiCache">AI音声キャッシュを消去</button>

@@ -261,55 +261,121 @@
     speakNext();
   }
 
-  /* ----- AI音声（Supabase Edge Function + IndexedDBキャッシュ） ----- */
-  async function fetchAiAudioBlob(text) {
-    const endpoint = (prefs.ttsEndpoint || (HG.Cloud && HG.Cloud.DEFAULT_TTS_ENDPOINT) || "").trim();
-    if (!endpoint) {
-      throw new Error("AI音声エンドポイントが未設定です");
-    }
+  /* ----- PCM (24kHz 16-bit mono) -> WAV 変換（Gemini TTSダイレクト用） ----- */
+  function pcmToWavBlob(pcmBytes, sampleRate) {
+    const sr = sampleRate || 24000;
+    const buffer = new ArrayBuffer(44 + pcmBytes.length);
+    const view = new DataView(buffer);
+    const writeStr = (offset, s) => {
+      for (let i = 0; i < s.length; i += 1) view.setUint8(offset + i, s.charCodeAt(i));
+    };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + pcmBytes.length, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, pcmBytes.length, true);
+    new Uint8Array(buffer, 44).set(pcmBytes);
+    return new Blob([buffer], { type: "audio/wav" });
+  }
 
+  function base64ToBytes(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  /* ----- AI音声（Google AI Studio ダイレクト または Supabase Edge Function + IndexedDBキャッシュ） ----- */
+  async function fetchAiAudioBlob(text) {
+    const apiKey = (prefs.geminiApiKey || "").trim();
+    const endpoint = (prefs.ttsEndpoint || (HG.Cloud && HG.Cloud.DEFAULT_TTS_ENDPOINT) || "").trim();
     const voice = prefs.aiVoice || "Kore";
-    const cacheKey = `v1::${endpoint}::${voice}::${text}`;
+    const modeTag = apiKey ? "gemini-direct" : endpoint;
+    const cacheKey = `v2::${modeTag}::${voice}::${text}`;
+
     const cached = await cacheGet(cacheKey);
     if (cached instanceof Blob && cached.size > 0) {
       return cached;
     }
 
-    const headers = { "Content-Type": "application/json" };
-    if (HG.Cloud && HG.Cloud.SUPABASE_PUBLISHABLE_KEY) {
-      headers["apikey"] = HG.Cloud.SUPABASE_PUBLISHABLE_KEY;
-    }
-    const token = HG.Cloud && HG.Cloud.getAccessToken ? HG.Cloud.getAccessToken() : null;
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
+    let blob = null;
 
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        text,
-        voice,
-        lang: "en-US"
-      })
-    });
+    if (apiKey) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Read the following calmly, clearly, and naturally in spoken English:\n${text}` }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: voice }
+                }
+              }
+            }
+          })
+        }
+      );
 
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      throw new Error(`AI音声API応答エラー (${res.status}) ${detail.slice(0, 80)}`);
-    }
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        throw new Error(`Gemini TTSエラー (${res.status}) ${detail.slice(0, 80)}`);
+      }
 
-    const contentType = res.headers.get("content-type") || "";
-    let blob;
-    if (contentType.includes("application/json")) {
-      const json = await res.json();
-      if (!json.audioBase64) throw new Error("音声データが含まれていません");
-      const bin = atob(json.audioBase64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-      blob = new Blob([bytes], { type: json.mimeType || "audio/mpeg" });
+      const data = await res.json();
+      const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!part?.data) throw new Error("Gemini TTSの応答に音声データがありません");
+      const raw = base64ToBytes(part.data);
+      const isPcm = /pcm|L16/i.test(part.mimeType || "");
+      blob = isPcm ? pcmToWavBlob(raw, 24000) : new Blob([raw], { type: part.mimeType || "audio/mpeg" });
     } else {
-      blob = await res.blob();
+      if (!endpoint) {
+        throw new Error("APIキーまたはAI音声エンドポイントが未設定です");
+      }
+
+      const headers = { "Content-Type": "application/json" };
+      if (HG.Cloud && HG.Cloud.SUPABASE_PUBLISHABLE_KEY) {
+        headers["apikey"] = HG.Cloud.SUPABASE_PUBLISHABLE_KEY;
+      }
+      const token = HG.Cloud && HG.Cloud.getAccessToken ? HG.Cloud.getAccessToken() : null;
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          text,
+          voice,
+          lang: "en-US"
+        })
+      });
+
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        throw new Error(`AI音声API応答エラー (${res.status}) ${detail.slice(0, 80)}`);
+      }
+
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const json = await res.json();
+        if (!json.audioBase64) throw new Error("音声データが含まれていません");
+        blob = new Blob([base64ToBytes(json.audioBase64)], { type: json.mimeType || "audio/mpeg" });
+      } else {
+        blob = await res.blob();
+      }
     }
 
     if (!blob || blob.size === 0) {

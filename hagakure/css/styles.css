@@ -224,106 +224,20 @@ button {
   background: var(--gold);
 }
 
-/* ==================== 西行の歌（冒頭エピグラフ） ==================== */
-.epigraph {
-  position: relative;
-  margin: 22px 0 20px;
-  padding: 20px 22px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--seal);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  text-align: center;
-}
-
-.epigraph-waka {
-  margin: 0;
-  font-size: clamp(16px, 2.8vw, 19px);
-  letter-spacing: 0.12em;
-  line-height: 1.95;
-  color: var(--ink);
-}
-
-.epigraph-author {
-  margin-top: 6px;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: var(--ink-muted);
-}
-
-/* ==================== 今日の一語 ==================== */
-.today-card {
-  position: relative;
-  margin: 0 0 22px;
-  padding: 20px 22px;
-  background: var(--bg-elev);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-
-.today-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.today-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--seal);
-}
-
-.today-label::before {
-  content: "印";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  font-size: 11px;
-  border: 1.5px solid var(--seal);
-  border-radius: 3px;
-  background: var(--seal-soft);
-}
-
-.today-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.today-ja {
-  margin: 0 0 10px;
-  font-size: clamp(18px, 3.2vw, 22px);
-  line-height: 1.85;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
-.today-meta {
-  font-size: 13px;
-  color: var(--ink-muted);
-  margin-bottom: 12px;
-}
-
-.today-en {
-  font-family: var(--font-en);
-  font-size: 15px;
-  line-height: 1.65;
-  color: var(--ink-soft);
+/* ==================== AI自動生成ボックス ==================== */
+.ai-gen-box {
   padding: 12px 14px;
-  background: var(--bg-subtle);
   border-radius: var(--radius-sm);
-  margin-bottom: 12px;
+  background: var(--seal-soft);
+  border: 1px solid var(--seal-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-gen-box .btn-seal:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 /* ==================== フィルター & ツールバー ==================== */

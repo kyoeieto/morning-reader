@@ -1,13 +1,14 @@
 /* =========================================================
    js/app.js — 葉隠（HAGAKURE）メインアプリケーション
-   - 著作別フィルター / 検索 / ★座右銘 / 今日の一語
+   - 著作別フィルター / 検索 / ★座右銘
    - 黙想モード（1語ずつ集中・キーボード操作対応）
-   - 感応メモ追記 / アプリからの名言追加・編集
+   - 感応メモ追記 / 著作選択＋日本語原文からのAI口語英訳・単語・文法解説自動生成
    - Supabase クラウド同期（_customLogos 共有）＋ localStorage 永続化
    ========================================================= */
 (function (global) {
   const HG = (global.Hagakure = global.Hagakure || {});
   const LOCAL_KEY = "hagakure_state_v1";
+  const GEMINI_KEY_STORAGE = "hagakure_gemini_api_key_v1";
 
   const state = {
     customLogos: [],      // user_settings.settings._customLogos と共有
@@ -25,7 +26,6 @@
     filterBook: "ALL",    // ALL | FAV | 著作名
     search: "",
     expandAll: false,
-    todayIndexOffset: 0,
     editingReflectionId: null,
     mokusouOpen: false,
     mokusouIndex: 0,
@@ -55,7 +55,23 @@
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+  }
+
+  function getGeminiApiKey() {
+    try {
+      return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function setGeminiApiKey(key) {
+    try {
+      const clean = String(key || "").trim();
+      if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+      else localStorage.removeItem(GEMINI_KEY_STORAGE);
+    } catch (_) {}
   }
 
   function getAllQuotes() {
@@ -79,13 +95,12 @@
     });
   }
 
-  function getTodayQuote() {
-    const all = getAllQuotes();
-    if (!all.length) return null;
-    const now = new Date();
-    const daySeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    const idx = (daySeed + state.todayIndexOffset) % all.length;
-    return all[(idx + all.length) % all.length];
+  function getBookListForSelect() {
+    const set = new Set(HG.Quotes.BOOK_OPTIONS);
+    getAllQuotes().forEach((q) => {
+      if (q.book) set.add(q.book);
+    });
+    return Array.from(set);
   }
 
   /* ==================== ローカル & クラウド永続化 ==================== */
@@ -142,7 +157,6 @@
       const data = await HG.Cloud.pull();
       if (!data) return;
 
-      // _customLogos はクラウド側を優先しつつ、ローカルにしかない新規分もマージ
       const cloudLogos = Array.isArray(data.customLogos) ? data.customLogos : [];
       const cloudIds = new Set(cloudLogos.map((x) => x && x.id).filter(Boolean));
       const localOnly = state.customLogos.filter((x) => x && x.id && !cloudIds.has(x.id));
@@ -158,7 +172,7 @@
       if (h.prefs && typeof h.prefs === "object") {
         state.prefs = { ...state.prefs, ...h.prefs };
         applyTheme();
-        HG.Speech.setPrefs(state.prefs);
+        HG.Speech.setPrefs({ ...state.prefs, geminiApiKey: getGeminiApiKey() });
       }
 
       saveLocal();
@@ -168,6 +182,60 @@
       console.warn("Cloud pull error:", err);
       if (!silent) showToast("同期に失敗しました: " + (err.message || err));
     }
+  }
+
+  /* ==================== AI口語英訳・単語・文法解説の自動生成 ==================== */
+  async function generateStudyWithAi(book, author, jaText) {
+    const apiKey = getGeminiApiKey();
+    if (!apiKey) {
+      throw new Error("NO_API_KEY");
+    }
+
+    const prompt = [
+      "あなたは執行草舟の思想・『葉隠』および英語教育に精通した一流のバイリンガル講師です。",
+      "以下の日本語の名言（原文）について、ネイティブが日常や深い対話でそのまま口にできる「自然な口語英語」への翻訳と、実践的な英語学習解説を JSON のみで返してください。",
+      "",
+      `【著作】${book}`,
+      `【著者・出典】${author}`,
+      `【日本語原文】${jaText}`,
+      "",
+      "【厳守ルール】",
+      "1. en は硬い文語調・直訳を避け、血の通った自然な「口語英語（spoken English）」にする。",
+      "2. note は日本語で1〜2文、言葉の背景や核心を簡潔に解説する。",
+      "3. vocab は英訳中の重要な単語・熟語を3〜6個選び、{en, ja, detail} で解説する。",
+      "4. grammar は英訳中の活かせる構文・文法ポイントを2〜3個選び、{pattern, detail} で解説する。",
+      "5. 必ず次の JSON 形式だけを返し、マークダウン記法は含めないこと：",
+      '{"en":"...","note":"...","vocab":[{"en":"...","ja":"...","detail":"..."}],"grammar":[{"pattern":"...","detail":"..."}]}'
+    ].join("\n");
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.5
+          }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      throw new Error(`Gemini APIエラー (${res.status}): ${errText.slice(0, 120)}`);
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    if (!parsed || typeof parsed.en !== "string") {
+      throw new Error("AIからの応答を解析できませんでした");
+    }
+    return parsed;
   }
 
   /* ==================== テーマ・音声UI反映 ==================== */
@@ -218,15 +286,6 @@
       }
     }
 
-    // 今日の一語ボタン
-    const today = getTodayQuote();
-    const todayBtn = $("btnTodayPlay");
-    if (todayBtn && today) {
-      const isPlayingToday = spState.playing && spState.quoteId === today.id;
-      todayBtn.textContent = isPlayingToday ? "■ 停止" : `▶ 聴く (${prefs.rate}x)`;
-    }
-
-    // カードの再生状態反映
     document.querySelectorAll(".quote-card").forEach((card) => {
       const id = card.dataset.id;
       const isPlaying = spState.playing && spState.quoteId === id;
@@ -240,7 +299,6 @@
       }
     });
 
-    // 黙想モードの再生ボタン
     if (state.mokusouOpen) {
       const cur = getCurrentMokusouQuote();
       const mBtn = $("btnMokusouPlay");
@@ -249,24 +307,6 @@
         mBtn.textContent = isPlaying ? "■ 停止" : `▶ 聴く (${prefs.rate}x)`;
       }
     }
-  }
-
-  /* ==================== 描画：今日の一語 ==================== */
-  function renderToday() {
-    const q = getTodayQuote();
-    const card = $("todayCard");
-    if (!q || !card) return;
-    $("todayJa").textContent = q.ja;
-    $("todayMeta").textContent = `${q.book}　${q.author}`;
-    const enEl = $("todayEn");
-    if (q.en) {
-      enEl.style.display = "block";
-      enEl.textContent = q.en;
-    } else {
-      enEl.style.display = "none";
-    }
-    const playBtn = $("btnTodayPlay");
-    if (playBtn) playBtn.style.display = q.en ? "inline-flex" : "none";
   }
 
   /* ==================== 描画：著作フィルターチップ ==================== */
@@ -460,7 +500,6 @@
   }
 
   function renderAll() {
-    renderToday();
     renderFilterChips();
     renderQuoteList();
     renderSpeechControls();
@@ -510,11 +549,8 @@
     $("mokusouCounter").textContent = `黙想　${state.mokusouIndex + 1} / ${total}`;
 
     const isFav = state.favorites.includes(q.id);
-    const favBtn = $("btnMokusouFav");
-    favBtn.textContent = isFav ? "★ 座右銘" : "☆ 座右銘";
-
-    const detailBtn = $("btnMokusouToggleDetail");
-    detailBtn.textContent = state.mokusouShowDetail ? "英訳・解説を隠す" : "英訳・解説を開く";
+    $("btnMokusouFav").textContent = isFav ? "★ 座右銘" : "☆ 座右銘";
+    $("btnMokusouToggleDetail").textContent = state.mokusouShowDetail ? "英訳・解説を隠す" : "英訳・解説を開く";
 
     const refl = state.reflections[q.id] || "";
     const detailHtml = state.mokusouShowDetail
@@ -558,27 +594,70 @@
   }
 
   /* ==================== 名言追加・編集モーダル ==================== */
-  function openQuoteModal(quoteId) {
-    const datalist = $("bookOptionsList");
-    datalist.innerHTML = HG.Quotes.BOOK_OPTIONS.map((b) => `<option value="${escapeHtml(b)}"></option>`).join("");
+  function formatVocabLines(vocab) {
+    return (vocab || [])
+      .map((v) => [v.en || "", v.ja || "", v.detail || ""].filter((s, i) => i < 2 || s).join(" | "))
+      .join("\n");
+  }
 
+  function formatGrammarLines(grammar) {
+    return (grammar || [])
+      .map((g) => [g.pattern || "", g.detail || ""].join(" | "))
+      .join("\n");
+  }
+
+  function populateBookSelect(selectedBook) {
+    const sel = $("qBookSelect");
+    const books = getBookListForSelect();
+    sel.innerHTML =
+      books.map((b) => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join("") +
+      `<option value="__CUSTOM__">＋ 新しい著作名を入力…</option>`;
+
+    const customInput = $("qBookCustom");
+    if (selectedBook && books.includes(selectedBook)) {
+      sel.value = selectedBook;
+      customInput.style.display = "none";
+      customInput.value = "";
+    } else if (selectedBook) {
+      sel.value = "__CUSTOM__";
+      customInput.style.display = "block";
+      customInput.value = selectedBook;
+    } else {
+      sel.value = books[0] || "『葉隠』";
+      customInput.style.display = "none";
+      customInput.value = "";
+    }
+  }
+
+  function getSelectedBookValue() {
+    const sel = $("qBookSelect").value;
+    if (sel === "__CUSTOM__") {
+      const raw = $("qBookCustom").value.trim();
+      if (!raw) return "その他・先人の言葉";
+      return raw.startsWith("『") ? raw : `『${raw}』`;
+    }
+    return sel;
+  }
+
+  function openQuoteModal(quoteId) {
     const delBtn = $("btnDeleteQuote");
+    const details = $("manualFieldsDetails");
+    const statusEl = $("aiGenStatus");
+    statusEl.textContent = "日本語原文を入れるだけで、自然な口語英訳・背景解説・単語/熟語・構文/文法解説を自動で作成します。";
+
     if (quoteId) {
       const target = getAllQuotes().find((x) => x.id === quoteId);
       if (!target) return;
       $("quoteModalTitle").textContent = "名言を編集";
       $("qId").value = target.id;
-      $("qBook").value = target.book || "";
+      populateBookSelect(target.book);
       $("qAuthor").value = target.author || "";
       $("qJa").value = target.ja || "";
       $("qEn").value = target.en || "";
       $("qNote").value = target.note || "";
-      $("qVocab").value = (target.vocab || [])
-        .map((v) => [v.en || "", v.ja || "", v.detail || ""].filter((s, i) => i < 2 || s).join(" | "))
-        .join("\n");
-      $("qGrammar").value = (target.grammar || [])
-        .map((g) => [g.pattern || "", g.detail || ""].join(" | "))
-        .join("\n");
+      $("qVocab").value = formatVocabLines(target.vocab);
+      $("qGrammar").value = formatGrammarLines(target.grammar);
+      details.open = true;
 
       const isCustomOnly = state.customLogos.some((x) => x.id === target.id) &&
         !HG.Quotes.DEFAULT_QUOTES.some((d) => d.id === target.id);
@@ -586,13 +665,17 @@
     } else {
       $("quoteModalTitle").textContent = "名言を追加";
       $("qId").value = "";
-      $("qBook").value = "『葉隠』";
-      $("qAuthor").value = "執行草舟";
+      const defaultBook = (state.filterBook !== "ALL" && state.filterBook !== "FAV")
+        ? state.filterBook
+        : "『葉隠』";
+      populateBookSelect(defaultBook);
+      $("qAuthor").value = HG.Quotes.BOOK_DEFAULT_AUTHORS[defaultBook] || `執行草舟${defaultBook}`;
       $("qJa").value = "";
       $("qEn").value = "";
       $("qNote").value = "";
       $("qVocab").value = "";
       $("qGrammar").value = "";
+      details.open = false;
       delBtn.style.display = "none";
     }
     $("quoteModal").classList.add("open");
@@ -629,9 +712,10 @@
       .filter((g) => g.pattern);
   }
 
-  /* ==================== 音声設定モーダル ==================== */
+  /* ==================== 音声・AI設定モーダル ==================== */
   function openSpeechModal() {
     const prefs = HG.Speech.getPrefs();
+    $("geminiApiKeyInput").value = getGeminiApiKey();
     $("speechEngineSelect").value = prefs.engine || "device";
     $("aiVoiceSelect").value = prefs.aiVoice || "Kore";
     $("ttsEndpointInput").value = prefs.ttsEndpoint || HG.Cloud.DEFAULT_TTS_ENDPOINT;
@@ -696,10 +780,6 @@
 
     // 黙想モード
     $("btnOpenMokusou").addEventListener("click", () => openMokusou());
-    $("btnTodayMokusou").addEventListener("click", () => {
-      const q = getTodayQuote();
-      openMokusou(q ? q.id : null);
-    });
     $("btnMokusouClose").addEventListener("click", closeMokusou);
     $("btnMokusouPrev").addEventListener("click", () => {
       HG.Speech.stop();
@@ -730,17 +810,6 @@
       if (!q) return;
       toggleFavorite(q.id);
       renderMokusou();
-    });
-
-    // 今日の一語
-    $("btnTodayPlay").addEventListener("click", () => {
-      const q = getTodayQuote();
-      if (q) HG.Speech.play(q.id, q.en);
-    });
-    $("btnTodayShuffle").addEventListener("click", () => {
-      state.todayIndexOffset += 1;
-      renderToday();
-      renderSpeechControls();
     });
 
     // 検索・一括開閉
@@ -838,7 +907,63 @@
       }
     });
 
-    // 名言追加・編集
+    // 名言追加・編集：著作選択連動
+    $("qBookSelect").addEventListener("change", (e) => {
+      const val = e.target.value;
+      const customInput = $("qBookCustom");
+      if (val === "__CUSTOM__") {
+        customInput.style.display = "block";
+        customInput.focus();
+      } else {
+        customInput.style.display = "none";
+        if (!$("qId").value) {
+          $("qAuthor").value = HG.Quotes.BOOK_DEFAULT_AUTHORS[val] || `執行草舟${val}`;
+        }
+      }
+    });
+
+    // AIで口語英訳・単語・文法解説を自動生成
+    $("btnAiGenerate").addEventListener("click", async () => {
+      const ja = $("qJa").value.trim();
+      if (!ja) {
+        showToast("先に日本語（原文）を入力してください");
+        $("qJa").focus();
+        return;
+      }
+      const book = getSelectedBookValue();
+      const author = $("qAuthor").value.trim() || HG.Quotes.BOOK_DEFAULT_AUTHORS[book] || `執行草舟${book}`;
+      const btn = $("btnAiGenerate");
+      const statusEl = $("aiGenStatus");
+
+      btn.disabled = true;
+      btn.textContent = "生成中...";
+      statusEl.textContent = "口語英訳と単語・熟語・構文解説を作成しています...";
+
+      try {
+        const res = await generateStudyWithAi(book, author, ja);
+        $("qEn").value = res.en || "";
+        $("qNote").value = res.note || "";
+        $("qVocab").value = formatVocabLines(res.vocab);
+        $("qGrammar").value = formatGrammarLines(res.grammar);
+        $("manualFieldsDetails").open = true;
+        statusEl.textContent = "✨ 口語英訳・単語・文法解説を生成しました！内容を確認して「保存する」を押してください。";
+        showToast("口語英訳と解説を生成しました");
+      } catch (err) {
+        if (err && err.message === "NO_API_KEY") {
+          statusEl.textContent = "Google AI Studio の APIキーが未設定です。右上の「音声・AI」から1度だけ設定してください。";
+          showToast("先に「音声・AI」でAPIキーを設定してください");
+          openSpeechModal();
+        } else {
+          statusEl.textContent = "生成に失敗しました: " + (err.message || err);
+          showToast("AI生成に失敗しました");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ AIで自動生成";
+      }
+    });
+
+    // 名言追加・編集フォーム保存
     $("btnOpenAdd").addEventListener("click", () => openQuoteModal(null));
     $("quoteForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -848,10 +973,12 @@
         showToast("日本語（原文）を入力してください");
         return;
       }
+      const book = getSelectedBookValue();
+      const author = $("qAuthor").value.trim() || HG.Quotes.BOOK_DEFAULT_AUTHORS[book] || `執行草舟${book}`;
       const item = {
         id,
-        book: $("qBook").value.trim() || HG.Quotes.inferBook({ author: $("qAuthor").value, note: $("qNote").value }),
-        author: $("qAuthor").value.trim() || "執行草舟",
+        book,
+        author,
         ja,
         en: $("qEn").value.trim(),
         note: $("qNote").value.trim(),
@@ -885,8 +1012,14 @@
       showToast("名言を削除しました");
     });
 
-    // 音声設定モーダル
+    // 音声・AI設定モーダル
     $("btnOpenSpeech").addEventListener("click", openSpeechModal);
+    $("geminiApiKeyInput").addEventListener("change", (e) => {
+      const key = e.target.value.trim();
+      setGeminiApiKey(key);
+      HG.Speech.setPrefs({ geminiApiKey: key });
+      showToast(key ? "APIキーをこの端末に保存しました" : "APIキーを消去しました");
+    });
     $("speechEngineSelect").addEventListener("change", (e) => {
       state.prefs.engine = e.target.value;
       toggleSpeechModalSections(state.prefs.engine);
@@ -966,7 +1099,7 @@
       });
     });
 
-    // キーボードショートカット（黙想モード・Esc）
+    // キーボードショートカット
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
@@ -1012,7 +1145,7 @@
     applyTheme();
 
     HG.Speech.init({
-      prefs: state.prefs,
+      prefs: { ...state.prefs, geminiApiKey: getGeminiApiKey() },
       onStateChange: () => renderSpeechControls(),
       onNotice: (msg) => showToast(msg)
     });
