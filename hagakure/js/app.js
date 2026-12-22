@@ -1115,9 +1115,13 @@
     $("btnOpenSpeech").addEventListener("click", openSpeechModal);
     $("geminiApiKeyInput").addEventListener("change", (e) => {
       const key = e.target.value.trim();
+      if (key && !key.startsWith("AIza")) {
+        showToast("Google AI Studio のキーは通常「AIza」で始まります。正しいキーかご確認ください");
+      } else {
+        showToast(key ? "APIキーをこの端末に保存しました" : "APIキーを消去しました");
+      }
       setGeminiApiKey(key);
       HG.Speech.setPrefs({ geminiApiKey: key });
-      showToast(key ? "APIキーをこの端末に保存しました" : "APIキーを消去しました");
     });
     $("speechEngineSelect").addEventListener("change", (e) => {
       state.prefs.engine = e.target.value;

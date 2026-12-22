@@ -190,12 +190,16 @@
         <input
           class="input en"
           id="geminiApiKeyInput"
-          type="password"
+          name="hagakure_ai_key_noautofill"
+          type="text"
           autocomplete="off"
-          placeholder="AIzaSy...（この端末内にのみ保存）"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="AIzaSy...（Google AI Studio のキーを貼り付け）"
         />
-        <div class="form-hint">
-          キーを1度入れるだけで、「＋追加」時の口語英訳・単語・文法解説の自動生成と、自然なAI音声（Gemini TTS）の両方がすぐ使えます。
+        <div class="form-hint" id="apiKeyHint">
+          <code>AIza</code> から始まる Google AI Studio のキーを1度入れるだけで、口語英訳・単語・文法解説の自動生成とAI音声の両方が使えます。
         </div>
       </div>
 
