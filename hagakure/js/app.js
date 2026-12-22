@@ -415,11 +415,24 @@
     const spState = HG.Speech.getState();
 
     if (!items.length) {
+      const hasSearch = Boolean(state.search.trim());
       listEl.innerHTML = `
         <div class="empty-state">
           該当する言葉が見つかりませんでした。<br />
-          フィルターや検索語を変えるか、「＋追加」から新しい言葉を刻んでください。
+          ${
+            hasSearch
+              ? `検索語「<strong>${escapeHtml(state.search.trim())}</strong>」で絞り込まれています。<br /><button class="btn btn-sm btn-seal" id="btnClearSearch" style="margin-top:10px;">検索を解除してすべて表示</button>`
+              : "フィルターを変えるか、「＋追加」から新しい言葉を刻んでください。"
+          }
         </div>`;
+      const clearBtn = $("btnClearSearch");
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          state.search = "";
+          $("searchInput").value = "";
+          renderQuoteList();
+        });
+      }
       return;
     }
 
@@ -823,11 +836,15 @@
       renderQuoteList();
     });
 
-    // 著作フィルター
+    // 著作フィルター（選んだ本に検索ヒットが無い場合は自動で検索語をクリアして表示）
     $("filterChips").addEventListener("click", (e) => {
       const chip = e.target.closest(".chip");
       if (!chip) return;
       state.filterBook = chip.dataset.book;
+      if (state.search.trim() && getFilteredQuotes().length === 0) {
+        state.search = "";
+        $("searchInput").value = "";
+      }
       renderFilterChips();
       renderQuoteList();
     });
