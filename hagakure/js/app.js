@@ -184,6 +184,42 @@
     }
   }
 
+  /* ==================== Gemini 呼び出し（AI Studio / Vertex AI AQキー自動両対応） ==================== */
+  async function callGeminiText(apiKey, bodyObj) {
+    const endpoints = [
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`
+    ];
+
+    let lastStatus = 0;
+    let lastErr = "";
+
+    for (let i = 0; i < endpoints.length; i += 1) {
+      const res = await fetch(endpoints[i], {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        body: JSON.stringify(bodyObj)
+      });
+
+      if (res.ok) {
+        return await res.json();
+      }
+
+      lastStatus = res.status;
+      lastErr = await res.text().catch(() => "");
+      // AQキーで最初のエンドポイントが400/401/403なら次のVertex AIエンドポイントへ自動フォールバック
+      if (i === 0 && (res.status === 400 || res.status === 401 || res.status === 403)) {
+        continue;
+      }
+      break;
+    }
+
+    throw new Error(`Gemini APIエラー (${lastStatus}): ${lastErr.slice(0, 140)}`);
+  }
+
   /* ==================== AI口語英訳・単語・文法解説の自動生成 ==================== */
   async function generateStudyWithAi(book, author, jaText) {
     const apiKey = getGeminiApiKey();
@@ -208,27 +244,14 @@
       '{"en":"...","note":"...","vocab":[{"en":"...","ja":"...","detail":"..."}],"grammar":[{"pattern":"...","detail":"..."}]}'
     ].join("\n");
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.5
-          }
-        })
+    const data = await callGeminiText(apiKey, {
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.5
       }
-    );
+    });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => "");
-      throw new Error(`Gemini APIエラー (${res.status}): ${errText.slice(0, 120)}`);
-    }
-
-    const data = await res.json();
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     const cleaned = rawText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
     const parsed = JSON.parse(cleaned);
@@ -729,26 +752,29 @@
       .filter((g) => g.pattern);
   }
 
+  function isKnownKeyFormat(key) {
+    return key.startsWith("AIza") || key.startsWith("AQ.");
+  }
+
   function updateApiKeyStatusText() {
     const el = $("apiKeyStatus");
     if (!el) return;
     const key = getGeminiApiKey();
     if (!key) {
-      el.innerHTML = "未設定です。<code>AIza</code> から始まる Google AI Studio のキーを貼り付けて「保存」を押してください。";
+      el.innerHTML = "未設定です。<code>AIza...</code> または <code>AQ...</code> のAPIキーを貼り付けて「保存」を押してください。";
       return;
     }
     const masked = key.length > 10 ? `${key.slice(0, 6)}...${key.slice(-4)}（${key.length}文字）` : `${key.length}文字`;
-    if (key.startsWith("AIza")) {
+    if (isKnownKeyFormat(key)) {
       el.innerHTML = `✅ 保存済み：<code>${escapeHtml(masked)}</code>`;
     } else {
-      el.innerHTML = `⚠️ 保存済みですが <code>AIza</code> で始まっていません（<code>${escapeHtml(masked)}</code>）。正しい Google AI Studio のキーか確認してください。`;
+      el.innerHTML = `⚠️ 保存済みですが <code>AIza</code> / <code>AQ.</code> で始まっていません（<code>${escapeHtml(masked)}</code>）。`;
     }
   }
 
   function saveApiKeyFromInput(silent) {
     const input = $("geminiApiKeyInput");
     if (!input) return "";
-    // 空白や改行をすべて除去して保存
     const key = input.value.replace(/\s+/g, "").trim();
     input.value = key;
     setGeminiApiKey(key);
@@ -756,7 +782,6 @@
     updateApiKeyStatusText();
     if (!silent) {
       if (!key) showToast("APIキーを消去しました");
-      else if (!key.startsWith("AIza")) showToast("キーを保存しましたが「AIza」で始まっていません。ご確認ください");
       else showToast("APIキーを保存しました");
     }
     return key;
@@ -1160,26 +1185,14 @@
       btn.disabled = true;
       btn.textContent = "接続確認中...";
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: "Say OK" }] }] })
-          }
-        );
-        if (res.ok) {
-          statusEl.innerHTML = "✅ <strong>接続テスト成功！</strong> 口語英訳・文法解説・AI音声がそのまま使えます。";
-          showToast("APIキーの接続確認OK！");
-        } else {
-          const err = await res.text().catch(() => "");
-          statusEl.innerHTML = `❌ <strong>接続エラー (${res.status})</strong>：キーが無効か制限されています。Google AI Studio で新しく発行した <code>AIza...</code> のキーを貼り直してください。`;
-          console.warn("API key test failed:", err);
-          showToast("APIキーが無効です（エラー " + res.status + "）");
-        }
+        await callGeminiText(key, {
+          contents: [{ role: "user", parts: [{ text: "Say OK" }] }]
+        });
+        statusEl.innerHTML = "✅ <strong>接続テスト成功！</strong> 口語英訳・文法解説がそのまま使えます。";
+        showToast("APIキーの接続確認OK！");
       } catch (err) {
-        statusEl.textContent = "通信エラー: " + (err.message || err);
-        showToast("通信エラーが発生しました");
+        statusEl.innerHTML = `❌ <strong>接続エラー</strong>：${escapeHtml(err.message || err)}`;
+        showToast("接続テスト失敗");
       } finally {
         btn.disabled = false;
         btn.textContent = "APIキーの接続テスト";
