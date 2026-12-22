@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="washi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#a82820" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="葉隠" />
+  <title>葉隠 — 執行草舟・魂の言葉</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== ヘッダー ==================== -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="seal-stamp" aria-hidden="true">葉隠</span>
+        <div class="brand-titles">
+          <span class="brand-name">葉隠</span>
+          <span class="brand-sub">執行草舟・魂の座右銘</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-seal btn-sm" id="btnOpenMokusou" title="1語ずつ静かに向き合う">黙想</button>
+        <button class="btn btn-sm" id="btnOpenAdd" title="名言を新しく追加">＋追加</button>
+        <button class="btn btn-sm" id="btnOpenSpeech" title="英語音声・AI音声の設定">音声</button>
+        <button class="btn btn-sm" id="btnToggleTheme" title="和紙 / 墨夜テーマ切替">墨夜</button>
+        <button class="btn btn-sm" id="btnOpenCloud" title="クラウド同期・ログイン">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="cloudBtnLabel">同期</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 冒頭：西行の歌 ==================== -->
+    <section class="epigraph" aria-label="西行の歌">
+      <p class="epigraph-waka">葉隠れに 散りとどまれる 花のみぞ<br />忍びし人に 逢ふ心地する</p>
+      <div class="epigraph-author">―― 西行</div>
+    </section>
+
+    <!-- ==================== 今日の一語 ==================== -->
+    <section class="today-card" id="todayCard" aria-label="今日の一語">
+      <div class="today-header">
+        <span class="today-label">今日の一語</span>
+        <div class="today-actions">
+          <button class="btn btn-sm" id="btnTodayPlay">▶ 聴く (0.7x)</button>
+          <button class="btn btn-sm" id="btnTodayMokusou">黙想で向き合う</button>
+          <button class="btn btn-sm btn-ghost" id="btnTodayShuffle" title="別の語を引く">別の語を引く</button>
+        </div>
+      </div>
+      <p class="today-ja" id="todayJa"></p>
+      <div class="today-meta" id="todayMeta"></div>
+      <div class="today-en" id="todayEn"></div>
+    </section>
+
+    <!-- ==================== フィルター・検索・音声バー ==================== -->
+    <section class="controls-bar" aria-label="絞り込みと音声操作">
+      <div class="search-row">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="言葉・著者・英訳・感応メモを検索…"
+          autocomplete="off"
+        />
+        <button class="btn btn-sm" id="btnExpandAll" title="語彙・構文解説をすべて開閉">解説を全開</button>
+      </div>
+
+      <div class="filter-chips" id="filterChips" role="tablist" aria-label="著作別フィルター"></div>
+
+      <div class="speech-strip">
+        <div class="speech-strip-left">
+          <span style="color: var(--ink-muted);">速度</span>
+          <div class="rate-group" id="rateGroup">
+            <button class="rate-btn" data-rate="0.5">0.5x</button>
+            <button class="rate-btn active" data-rate="0.7">0.7x</button>
+            <button class="rate-btn" data-rate="0.85">0.85x</button>
+            <button class="rate-btn" data-rate="1">1.0x</button>
+          </div>
+          <button class="toggle-pill" id="btnToggleRepeat">リピート: OFF</button>
+        </div>
+        <div class="speech-strip-right">
+          <span class="engine-badge" id="engineBadge">端末音声</span>
+          <button class="btn btn-sm" id="btnGlobalStop" style="display:none;">■ 停止</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 名言一覧 ==================== -->
+    <main class="quote-list" id="quoteList" aria-live="polite"></main>
+  </div>
+
+  <!-- ==================== 黙想モード（1語集中） ==================== -->
+  <div class="mokusou-overlay" id="mokusouOverlay" role="dialog" aria-modal="true" aria-label="黙想モード">
+    <div class="mokusou-bar">
+      <span class="mokusou-title" id="mokusouCounter">黙想 1 / 1</span>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn btn-sm" id="btnMokusouFav">☆ 座右銘</button>
+        <button class="btn btn-sm" id="btnMokusouClose">閉じる</button>
+      </div>
+    </div>
+
+    <div class="mokusou-stage" id="mokusouStage"></div>
+
+    <div class="mokusou-nav">
+      <button class="btn" id="btnMokusouPrev">← 前の語</button>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn btn-seal" id="btnMokusouPlay">▶ 聴く</button>
+        <button class="btn" id="btnMokusouToggleDetail">英訳・解説</button>
+      </div>
+      <button class="btn" id="btnMokusouNext">次の語 →</button>
+    </div>
+  </div>
+
+  <!-- ==================== 名言追加・編集モーダル ==================== -->
+  <div class="modal-backdrop" id="quoteModal" role="dialog" aria-modal="true" aria-label="名言の追加・編集">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 class="modal-title" id="quoteModalTitle">名言を追加</h2>
+        <button class="btn btn-sm btn-ghost" data-close-modal="quoteModal">✕</button>
+      </div>
+
+      <form id="quoteForm">
+        <input type="hidden" id="qId" />
+
+        <div class="form-group">
+          <label class="form-label" for="qBook">著作・分類</label>
+          <input class="input" id="qBook" list="bookOptionsList" placeholder="例：『葉隠』 / 『人生のロゴス』 / 『超葉隠論』 / 『生くる』" />
+          <datalist id="bookOptionsList"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="qAuthor">著者・出典</label>
+          <input class="input" id="qAuthor" placeholder="例：執行草舟『人生のロゴス』 / 山本常朝『葉隠』" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="qJa">日本語（原文）*</label>
+          <textarea class="textarea" id="qJa" placeholder="心に刻む言葉を入力…" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="qEn">口語英訳</label>
+          <textarea class="textarea en" id="qEn" placeholder="Natural spoken English translation..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="qNote">背景・思想解説</label>
+          <textarea class="textarea" id="qNote" placeholder="言葉の背景や意味合い…"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="qVocab">単語・熟語解説（1行1項目）</label>
+          <div class="form-hint">書式：<code>英語表現 | 日本語訳 | 解説</code>（解説は省略可）</div>
+          <textarea class="textarea en" id="qVocab" placeholder="set sail | 出航する、船出する | 挑戦へ踏み出す定番熟語"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="qGrammar">構文・文法解説（1行1項目）</label>
+          <div class="form-hint">書式：<code>構文パターン | 解説</code></div>
+          <textarea class="textarea" id="qGrammar" placeholder="the moment + S + V | 〜するやいなや"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn" id="btnDeleteQuote" style="margin-right:auto; color:var(--seal); display:none;">削除</button>
+          <button type="button" class="btn" data-close-modal="quoteModal">キャンセル</button>
+          <button type="submit" class="btn btn-seal">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 音声設定モーダル ==================== -->
+  <div class="modal-backdrop" id="speechModal" role="dialog" aria-modal="true" aria-label="英語音声設定">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 class="modal-title">英語音声の設定</h2>
+        <button class="btn btn-sm btn-ghost" data-close-modal="speechModal">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="speechEngineSelect">音声エンジン</label>
+        <select class="select" id="speechEngineSelect">
+          <option value="device">端末音声（無料・オフライン可・自然声優先）</option>
+          <option value="ai">AI音声（Gemini TTS / Google Cloud TTS + 端末キャッシュ）</option>
+        </select>
+        <div class="form-hint">AI音声は1度聴いた英文を端末内に保存（IndexedDB）するため、2回目以降は通信ゼロで即再生されます。</div>
+      </div>
+
+      <div id="deviceVoiceSection">
+        <div class="form-group">
+          <label class="form-label" for="deviceVoiceSelect">使用する端末音声（英語）</label>
+          <select class="select" id="deviceVoiceSelect"></select>
+          <div class="form-hint">「自動」を選ぶと、Google US English / Samantha (Enhanced) / Daniel などの自然な音声を優先します。</div>
+        </div>
+      </div>
+
+      <div id="aiVoiceSection" style="display:none;">
+        <div class="form-group">
+          <label class="form-label" for="aiVoiceSelect">AIボイス（Gemini TTS / Cloud TTS）</label>
+          <select class="select" id="aiVoiceSelect">
+            <option value="Kore">Kore（落ち着いた明瞭な声・おすすめ）</option>
+            <option value="Charon">Charon（深く重厚な低音・格言向き）</option>
+            <option value="Fenrir">Fenrir（力強く芯のある声）</option>
+            <option value="Aoede">Aoede（柔らかく穏やかな声）</option>
+            <option value="Puck">Puck（軽快で自然な会話調）</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="ttsEndpointInput">Supabase Edge Function URL</label>
+          <input class="input en" id="ttsEndpointInput" placeholder="https://jjddhfflpcvmlhmnhrlq.supabase.co/functions/v1/tts" />
+        </div>
+
+        <div class="info-box">
+          AI音声を使うには、Supabase の Edge Function（<code>tts</code>）を1度だけ配備し、<code>GEMINI_API_KEY</code>（Google AI Studio）または <code>GOOGLE_CLOUD_TTS_API_KEY</code> を設定します。未配備の間は自動で端末音声にフォールバックします。
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button type="button" class="btn btn-sm" id="btnClearAiCache">AI音声キャッシュを消去</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn" id="btnTestVoice">▶ 試し聴き (0.7x)</button>
+        <button type="button" class="btn btn-seal" data-close-modal="speechModal">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== クラウド同期モーダル ==================== -->
+  <div class="modal-backdrop" id="cloudModal" role="dialog" aria-modal="true" aria-label="クラウド同期">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 class="modal-title">クラウド同期（Supabase）</h2>
+        <button class="btn btn-sm btn-ghost" data-close-modal="cloudModal">✕</button>
+      </div>
+
+      <div class="info-box" id="cloudStatusBox">
+        Morning Reader と同じアカウントでログインすると、追加名言（<code>_customLogos</code>）・★座右銘・感応メモが全端末で自動同期されます。チャット直送スクリプトにも対応しています。
+      </div>
+
+      <form id="cloudAuthForm">
+        <div class="form-group">
+          <label class="form-label" for="authEmail">メールアドレス</label>
+          <input class="input en" id="authEmail" type="email" autocomplete="email" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="authPassword">パスワード</label>
+          <input class="input en" id="authPassword" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn btn-seal">ログインして同期</button>
+        </div>
+      </form>
+
+      <div id="cloudSignedInActions" style="display:none;">
+        <div class="modal-actions" style="justify-content:space-between;">
+          <button type="button" class="btn" id="btnSignOut">ログアウト</button>
+          <button type="button" class="btn btn-seal" id="btnSyncNow">今すぐ同期する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 下部フローティング再生バー ==================== -->
+  <div class="now-playing-bar" id="nowPlayingBar" role="status" aria-live="polite">
+    <span class="now-playing-text" id="nowPlayingText">再生中...</span>
+    <button class="btn btn-sm" id="btnBarStop">■ 停止</button>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ES Modules 不使用：ローカル index.html 直接起動でもそのまま動作 -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/quotes.js"></script>
+  <script defer src="js/speech.js"></script>
+  <script defer src="js/cloud.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "葉隠 — 執行草舟・魂の言葉",
+  "short_name": "葉隠",
+  "description": "執行草舟の著作と『葉隠』の思想を味わい、英語で刻む私家版・座右の書",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e7",
+  "theme_color": "#a82820",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
