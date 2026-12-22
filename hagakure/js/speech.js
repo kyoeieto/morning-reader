@@ -299,7 +299,7 @@
     const endpoint = (prefs.ttsEndpoint || (HG.Cloud && HG.Cloud.DEFAULT_TTS_ENDPOINT) || "").trim();
     const voice = prefs.aiVoice || "Kore";
     const modeTag = apiKey ? "gemini-direct" : endpoint;
-    const cacheKey = `v2::${modeTag}::${voice}::${text}`;
+    const cacheKey = `v3::${modeTag}::${voice}::${text}`;
 
     const cached = await cacheGet(cacheKey);
     if (cached instanceof Blob && cached.size > 0) {
@@ -315,7 +315,7 @@
         "gemini-2.5-flash-preview-tts"
       ];
       const payload = JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: `Read the following calmly, clearly, and naturally in spoken English:\n${text}` }] }],
+        contents: [{ role: "user", parts: [{ text }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
           speechConfig: {
