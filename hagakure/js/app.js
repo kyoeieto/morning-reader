@@ -453,7 +453,11 @@
                 </button>
               </div>
             </div>`
-          : "";
+          : `
+            <div class="quote-en-box" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:13px; color:var(--ink-muted);">口語英訳・解説がまだありません</span>
+              <button class="btn btn-seal btn-sm js-ai-fill-card" data-id="${escapeHtml(item.id)}">✨ AIで口語英訳・解説を生成</button>
+            </div>`;
 
         const reflBlock = isEditingRefl
           ? `
@@ -889,6 +893,45 @@
         return;
       }
 
+      const aiFillBtn = e.target.closest(".js-ai-fill-card");
+      if (aiFillBtn) {
+        const id = aiFillBtn.dataset.id;
+        const target = getAllQuotes().find((x) => x.id === id);
+        if (!target) return;
+        if (!getGeminiApiKey()) {
+          showToast("先に右上の「音声・AI」で Google AI Studio のAPIキーを設定してください");
+          openSpeechModal();
+          return;
+        }
+        aiFillBtn.disabled = true;
+        aiFillBtn.textContent = "生成中...";
+        generateStudyWithAi(target.book, target.author, target.ja)
+          .then((res) => {
+            const updated = {
+              id: target.id,
+              book: target.book,
+              author: target.author,
+              ja: target.ja,
+              en: res.en || "",
+              note: res.note || target.note || "",
+              vocab: Array.isArray(res.vocab) ? res.vocab : [],
+              grammar: Array.isArray(res.grammar) ? res.grammar : []
+            };
+            const idx = state.customLogos.findIndex((x) => x.id === id);
+            if (idx >= 0) state.customLogos[idx] = updated;
+            else state.customLogos.unshift(updated);
+            scheduleCloudSave();
+            renderAll();
+            showToast("✨ 口語英訳・単語・文法解説を生成しました");
+          })
+          .catch((err) => {
+            aiFillBtn.disabled = false;
+            aiFillBtn.textContent = "✨ AIで口語英訳・解説を生成";
+            showToast("生成に失敗しました: " + (err.message || err));
+          });
+        return;
+      }
+
       const editBtn = e.target.closest(".js-edit-quote");
       if (editBtn) {
         openQuoteModal(editBtn.dataset.id);
@@ -980,9 +1023,9 @@
       }
     });
 
-    // 名言追加・編集フォーム保存
+    // 名言追加・編集フォーム保存（英訳が空かつAPIキー設定済みなら自動生成してから保存）
     $("btnOpenAdd").addEventListener("click", () => openQuoteModal(null));
-    $("quoteForm").addEventListener("submit", (e) => {
+    $("quoteForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = $("qId").value.trim() || `custom-logos-${Date.now()}`;
       const ja = $("qJa").value.trim();
@@ -992,15 +1035,45 @@
       }
       const book = getSelectedBookValue();
       const author = $("qAuthor").value.trim() || HG.Quotes.BOOK_DEFAULT_AUTHORS[book] || `執行草舟${book}`;
+
+      let en = $("qEn").value.trim();
+      let note = $("qNote").value.trim();
+      let vocab = parseVocabLines($("qVocab").value);
+      let grammar = parseGrammarLines($("qGrammar").value);
+
+      if (!en && getGeminiApiKey()) {
+        const submitBtn = $("quoteForm").querySelector('button[type="submit"]');
+        const statusEl = $("aiGenStatus");
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = "AI生成して保存中...";
+        }
+        statusEl.textContent = "口語英訳・単語・文法解説を自動生成しています...";
+        try {
+          const res = await generateStudyWithAi(book, author, ja);
+          en = res.en || "";
+          note = note || res.note || "";
+          vocab = Array.isArray(res.vocab) ? res.vocab : [];
+          grammar = Array.isArray(res.grammar) ? res.grammar : [];
+        } catch (err) {
+          showToast("AI生成に失敗したため日本語のみで保存しました: " + (err.message || err));
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "保存する";
+          }
+        }
+      }
+
       const item = {
         id,
         book,
         author,
         ja,
-        en: $("qEn").value.trim(),
-        note: $("qNote").value.trim(),
-        vocab: parseVocabLines($("qVocab").value),
-        grammar: parseGrammarLines($("qGrammar").value)
+        en,
+        note,
+        vocab,
+        grammar
       };
 
       const idx = state.customLogos.findIndex((x) => x.id === id);
@@ -1013,7 +1086,7 @@
       $("quoteModal").classList.remove("open");
       scheduleCloudSave();
       renderAll();
-      showToast(idx >= 0 ? "名言を更新しました" : "新しい名言を刻みました");
+      showToast(en ? "口語英訳・解説つきで保存しました" : "保存しました（APIキー設定後にカードからAI生成できます）");
     });
 
     $("btnDeleteQuote").addEventListener("click", () => {
