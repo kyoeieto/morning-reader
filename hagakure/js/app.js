@@ -15,7 +15,7 @@
     favorites: [],        // ★座右銘 quoteId[]
     reflections: {},      // { [quoteId]: string }
     prefs: {
-      theme: "washi",     // washi | sumi
+      theme: "sumi",      // sumi | washi
       rate: 0.7,
       repeat: false,
       engine: "device",   // device | ai
@@ -363,8 +363,9 @@
 
   /* ==================== テーマ・音声UI反映 ==================== */
   function applyTheme() {
-    const theme = state.prefs.theme === "sumi" ? "sumi" : "washi";
+    const theme = state.prefs.theme === "washi" ? "washi" : "sumi";
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.background = theme === "washi" ? "#f6f1e7" : "#141312";
     const btn = $("btnToggleTheme");
     if (btn) btn.textContent = theme === "sumi" ? "和紙" : "墨夜";
     const metaTheme = document.querySelector('meta[name="theme-color"]');
