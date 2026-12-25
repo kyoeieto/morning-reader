@@ -297,10 +297,10 @@
       "【厳守ルール】",
       "1. en は硬い文語調・直訳を避け、血の通った自然な「口語英語（spoken English）」にする。",
       "2. note は日本語で1〜2文、言葉の背景や核心を簡潔に解説する。",
-      "3. vocab は英訳中の重要な単語・熟語を3〜6個選び、{en, ipa, ja, detail} で解説する（ipa はアメリカ英語の国際音声記号を /.../ 形式で必ず付ける）。",
+      "3. vocab は英訳中の重要な単語・熟語を3〜6個選び、英文に出てくる順番で {en, ipa, pos, ja, detail} で解説する（ipa は /.../ 形式のアメリカ英語発音記号、pos は「動詞(他)」「動詞(自)」「句動詞(他)」「句動詞(自)」「名詞」「形容詞」「副詞」「熟語」など品詞と自他区別を明記。detail には他動詞/自動詞の区別や後ろに取る形・この文での用法を分かりやすく書く）。",
       "4. grammar は英訳中の活かせる構文・文法ポイントを2〜3個選び、{pattern, detail} で解説する。",
       "5. 必ず次の JSON 形式だけを返し、マークダウン記法は含めないこと：",
-      '{"en":"...","note":"...","vocab":[{"en":"...","ipa":"/.../","ja":"...","detail":"..."}],"grammar":[{"pattern":"...","detail":"..."}]}'
+      '{"en":"...","note":"...","vocab":[{"en":"...","ipa":"/.../","pos":"動詞(他)","ja":"...","detail":"..."}],"grammar":[{"pattern":"...","detail":"..."}]}'
     ].join("\n");
 
     const data = await callGeminiText(apiKey, {
@@ -339,11 +339,11 @@
       `【ユーザーからの追加解説リクエスト】${params.request}`,
       "",
       "【厳守ルール】",
-      "1. リクエストされた単語・熟語・表現・ニュアンス・文法について、分かりやすく丁寧に解説すること。",
-      "2. 単語や熟語・表現の解説は add_vocab（[{en, ipa, ja, detail}]、ipaは /.../ 形式の発音記号）に入れ、構文・文法・ニュアンス比較や例文などの解説は add_grammar（[{pattern, detail}]）に入れること（必要な方だけでも両方でも可）。",
+      "1. リクエストされた単語・熟語・表現・ニュアンス・文法について、分かりやすく丁寧に解説すること。動詞の場合は他動詞か自動詞か・目的語や前置詞の取り方・この文での用法も必ず明記すること。",
+      "2. 単語や熟語・表現の解説は add_vocab（[{en, ipa, pos, ja, detail}]、ipaは /.../ 形式、posは「動詞(他)」「動詞(自)」「句動詞(他)」「句動詞(自)」「名詞」「形容詞」「副詞」「熟語」など）に入れ、構文・文法・ニュアンス比較や例文などの解説は add_grammar（[{pattern, detail}]）に入れること（必要な方だけでも両方でも可）。",
       "3. 既存の解説を重複して書き直さず、今回新しく追記すべき項目だけを返すこと。",
       "4. 必ず次の JSON 形式だけを返し、マークダウン記法は含めないこと：",
-      '{"add_vocab":[{"en":"...","ipa":"/.../","ja":"...","detail":"..."}],"add_grammar":[{"pattern":"...","detail":"..."}]}'
+      '{"add_vocab":[{"en":"...","ipa":"/.../","pos":"動詞(他)","ja":"...","detail":"..."}],"add_grammar":[{"pattern":"...","detail":"..."}]}'
     ].join("\n");
 
     const data = await callGeminiText(apiKey, {
@@ -538,7 +538,7 @@
         en: target.en,
         existingVocab: formatVocabLines(target.vocab),
         existingGrammar: formatGrammarLines(target.grammar),
-        request: `英文中の「${term}」の意味・発音記号（IPA）・この文脈でのニュアンスや使い方を、必ず add_vocab に1項目として詳しく解説してください。`
+        request: `英文中の「${term}」の意味・発音記号（IPA）・品詞（動詞なら他動詞/自動詞の区別を含む pos）・この文での具体的な用法（目的語や前置詞の取り方・ニュアンス）を、必ず add_vocab に1項目として詳しく解説してください。`
       });
 
       const newVocab = Array.isArray(res.add_vocab) ? res.add_vocab : [];
@@ -560,7 +560,7 @@
         ja: target.ja,
         en: target.en,
         note: target.note || "",
-        vocab: [...(target.vocab || []), ...newVocab],
+        vocab: sortVocabByAppearance([...(target.vocab || []), ...newVocab], target.en),
         grammar: [...(target.grammar || []), ...newGrammar]
       };
 
@@ -582,9 +582,59 @@
     }
   }
 
+  /* ==================== 単語を英文の登場順に整列 ==================== */
+  function findVocabIndexInText(term, lowerText) {
+    if (!lowerText || !term) return Number.MAX_SAFE_INTEGER;
+    const raw = String(term).toLowerCase().trim();
+    // 1. そのまま一致
+    let idx = lowerText.indexOf(raw);
+    if (idx >= 0) return idx;
+
+    // 2. ~ / ... / (...) を除いた語句で検索
+    const cleaned = raw
+      .replace(/[（(][^）)]*[）)]/g, " ")
+      .replace(/[~〜…?!.,]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (cleaned) {
+      idx = lowerText.indexOf(cleaned);
+      if (idx >= 0) return idx;
+    }
+
+    // 3. 構成語のうち最初の意味のある単語（または語幹）で出現位置を探す
+    const words = cleaned.split(" ").filter((w) => w.length >= 2 && w !== "a" && w !== "b" && w !== "be");
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i];
+      // 単語境界または活用形（get->getting, live->living, come->comes 等）も拾う
+      const stem = w.length >= 4 ? w.replace(/(e|s|ed|ing)$/, "") : w;
+      const escaped = stem.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`\\b${escaped}`, "i");
+      const m = lowerText.match(re);
+      if (m && typeof m.index === "number") return m.index;
+    }
+    return Number.MAX_SAFE_INTEGER;
+  }
+
+  function sortVocabByAppearance(vocabList, enText) {
+    if (!Array.isArray(vocabList) || vocabList.length <= 1 || !enText) {
+      return Array.isArray(vocabList) ? vocabList : [];
+    }
+    const lowerText = String(enText).toLowerCase();
+    return vocabList
+      .map((v, origIdx) => ({
+        v,
+        origIdx,
+        posIdx: findVocabIndexInText(v && v.en, lowerText)
+      }))
+      .sort((a, b) => (a.posIdx !== b.posIdx ? a.posIdx - b.posIdx : a.origIdx - b.origIdx))
+      .map((x) => x.v);
+  }
+
   /* ==================== 描画：語彙・構文HTML ==================== */
   function buildStudyHtml(item) {
-    const hasVocab = Array.isArray(item.vocab) && item.vocab.length > 0;
+    const rawVocab = Array.isArray(item.vocab) ? item.vocab : [];
+    const sortedVocab = sortVocabByAppearance(rawVocab, item.en);
+    const hasVocab = sortedVocab.length > 0;
     const hasGrammar = Array.isArray(item.grammar) && item.grammar.length > 0;
     if (!hasVocab && !hasGrammar) return "";
     const spState = HG.Speech.getState();
@@ -594,7 +644,7 @@
         <div>
           <h4 class="study-section-title">単語・熟語</h4>
           <ul class="vocab-list">
-            ${item.vocab
+            ${sortedVocab
               .map((v, idx) => {
                 const vid = `vocab::${item.id}::${idx}`;
                 const isPlaying = spState.playing && spState.quoteId === vid;
@@ -605,6 +655,7 @@
                     <span class="vocab-term">${escapeHtml(v.en)}</span>
                     ${v.ipa ? `<span class="vocab-ipa">${escapeHtml(v.ipa)}</span>` : ""}
                     <button type="button" class="vocab-play-btn js-vocab-play-btn ${isPlaying ? "playing" : ""}" data-vid="${escapeHtml(vid)}" data-term="${escapeHtml(v.en)}" title="この単語・熟語を聴く" aria-label="この単語・熟語を聴く">${isPlaying ? (spState.loading ? "..." : "■") : "▶"}</button>
+                    ${v.pos ? `<span class="vocab-pos">${escapeHtml(v.pos)}</span>` : ""}
                   </span>
                   <span class="vocab-ja">${escapeHtml(v.ja)}</span>
                 </div>
@@ -867,6 +918,7 @@
       .map((v) => {
         const cols = [v.en || ""];
         if (v.ipa) cols.push(v.ipa);
+        if (v.pos) cols.push(`[${v.pos}]`);
         cols.push(v.ja || "");
         if (v.detail) cols.push(v.detail);
         return cols.join(" | ");
@@ -968,20 +1020,23 @@
       .map((line) => {
         const parts = line.split("|").map((p) => p.trim());
         const en = parts[0] || "";
-        // 2列目が /.../ または [...] なら発音記号（ipa）として解釈
-        if (parts.length >= 3 && /^[/[].*[/\]]$/.test(parts[1])) {
-          return {
-            en,
-            ipa: parts[1],
-            ja: parts[2] || "",
-            detail: parts.slice(3).join(" | ") || ""
-          };
+        let idx = 1;
+        let ipa = "";
+        let pos = "";
+        if (idx < parts.length && /^\/.*\/$/.test(parts[idx])) {
+          ipa = parts[idx];
+          idx += 1;
+        }
+        if (idx < parts.length && /^\[.*\]$/.test(parts[idx])) {
+          pos = parts[idx].slice(1, -1).trim();
+          idx += 1;
         }
         return {
           en,
-          ipa: "",
-          ja: parts[1] || "",
-          detail: parts.slice(2).join(" | ") || ""
+          ipa,
+          pos,
+          ja: parts[idx] || "",
+          detail: parts.slice(idx + 1).join(" | ") || ""
         };
       })
       .filter((v) => v.en);
@@ -1631,7 +1686,7 @@
         ja,
         en,
         note,
-        vocab,
+        vocab: sortVocabByAppearance(vocab, en),
         grammar
       };
 

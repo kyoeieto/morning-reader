@@ -39,14 +39,16 @@
         {
           en: "when it comes down to it",
           ipa: "/wɛn ɪt kʌmz daʊn tuː ɪt/",
+          pos: "熟語(副詞節)",
           ja: "突き詰めて言えば、要するに",
-          detail: "複雑な本質を一言でズバッと言い切る超頻出の口語フレーズ。"
+          detail: "文頭に置いて複雑な本質を一言でズバッと言い切る超頻出の口語フレーズ（come は自動詞）。"
         },
         {
           en: "without hesitation",
           ipa: "/wɪˈðaʊt ˌhɛzɪˈteɪʃən/",
+          pos: "前置詞句(副詞的)",
           ja: "ためらわずに、迷いなく",
-          detail: "hesitate（ためらう）の名詞形 hesitation を使った自然な表現。覚悟の潔さを表します。"
+          detail: "前置詞 without + 不可算名詞 hesitation で動詞（choosing）を修飾し、覚悟の潔さを表します。"
         }
       ],
       grammar: [
@@ -71,20 +73,23 @@
         {
           en: "let yourself ~",
           ipa: "/lɛt jʊərˈsɛlf/",
+          pos: "使役動詞(他)",
           ja: "思い切って自分を〜させる、〜に委ねる",
-          detail: "口語でとてもよく使う表現。let yourself die fresh で「毎回まっさらな気持ちで死に切る」。"
+          detail: "他動詞 let + 目的語(yourself) + 動詞の原形（die）。「毎回まっさらな気持ちで死に切る」用法。"
         },
         {
           en: "see ~ through",
           ipa: "/siː ... θruː/",
+          pos: "句動詞(他)",
           ja: "〜を最後までやり抜く、仕果す",
-          detail: "途中で投げ出さず完遂する意味の重要な句動詞。see your calling through =「天職を全うする」。"
+          detail: "他動詞 see と副詞 through の間に目的語（your life's calling）を挟んで「〜を完遂する」を表します。"
         },
         {
           en: "life's calling",
           ipa: "/laɪfs ˈkɔːlɪŋ/",
+          pos: "名詞句",
           ja: "天職、一生を懸ける使命（家職）",
-          detail: "単なる仕事（job）ではなく、内側から呼ばれるような使命感を calling と言います。"
+          detail: "単なる仕事（job）ではなく、内側から呼ばれるような使命感を名詞 calling で表します。"
         }
       ],
       grammar: [
@@ -109,14 +114,16 @@
         {
           en: "beat other people",
           ipa: "/biːt ˈʌðər ˈpiːpəl/",
+          pos: "動詞(他)",
           ja: "他人に勝つ、負かす",
-          detail: "「人に勝つ」は win ではなく beat + 人 を使うのが自然な口語英語です。"
+          detail: "beat は「人・相手」を直接目的語に取る他動詞。win は試合や賞を取るため「人に勝つ」は beat を使います。"
         },
         {
           en: "sure know",
           ipa: "/ʃʊər noʊ/",
+          pos: "副詞＋動詞(他)",
           ja: "確かに知っている、間違いなく分かっている",
-          detail: "口語の強調表現。I do know よりもさらに話し言葉らしい力強さが出ます。"
+          detail: "口語の強調副詞 sure（間違いなく）＋他動詞 know。I do know よりもさらに話し言葉らしい力強さが出ます。"
         }
       ],
       grammar: [
@@ -137,14 +144,16 @@
         {
           en: "overthink",
           ipa: "/ˌoʊvərˈθɪŋk/",
+          pos: "動詞(他/自)",
           ja: "考えすぎる、思い悩む",
-          detail: "日常会話で超頻出の動詞。Don't overthink it!（考えすぎるな！）はそのまま使えます。"
+          detail: "ここでは the big decisions を直接目的語に取る他動詞用法。目的語なしの自動詞でも使えます。"
         },
         {
           en: "think ~ through",
           ipa: "/θɪŋk ... θruː/",
+          pos: "句動詞(他)",
           ja: "〜を最後までじっくり考え抜く",
-          detail: "through が付くと「細部まで抜け漏れなく考え切る」ニュアンスになります。"
+          detail: "他動詞的に目的語（the small ones）を挟む句動詞。through で「細部まで抜け漏れなく」を表します。"
         }
       ],
       grammar: [
@@ -167,8 +176,9 @@
         {
           en: "look ~ straight in the eye",
           ipa: "/lʊk ... streɪt ɪn ði aɪ/",
+          pos: "熟語(他動詞的)",
           ja: "〜を真っ正面から直視する、目を逸らさず向き合う",
-          detail: "face the reality より生き生きとした口語イディオム。「死を真正面から見つめる」迫力が出ます。"
+          detail: "look + 対象（death）+ straight in the eye の形で「〜の目を真っすぐ見る」を表す口語イディオム。"
         }
       ],
       grammar: [
@@ -189,20 +199,23 @@
         {
           en: "shrink yourself",
           ipa: "/ʃrɪŋk jʊərˈsɛlf/",
+          pos: "動詞(他)",
           ja: "自分を小さく縮こまらせる",
-          detail: "shrink は「縮む・縮める」。自分を押し殺して小さくまとまる比喩として英語圏でも非常に伝わりやすい表現です。"
+          detail: "shrink は自動詞（縮む）でも他動詞（〜を縮める）でも使え、ここでは yourself を取る他動詞用法です。"
         },
         {
           en: "common sense",
           ipa: "/ˈkɑːmən sɛns/",
+          pos: "名詞(不可算)",
           ja: "常識、世間の当たり前",
-          detail: "ここでは the cage of common sense（常識という檻）として使っています。"
+          detail: "不可算名詞なので a を付けません。ここでは the cage of common sense（常識という檻）で使っています。"
         },
         {
           en: "tremble",
           ipa: "/ˈtrɛmbəl/",
+          pos: "動詞(自)",
           ja: "震える（感動・畏敬・緊張で）",
-          detail: "shake より繊細で、魂や心が深く揺さぶられて震えるニュアンスを持ちます。"
+          detail: "目的語を取らない自動詞。make your soul tremble（使役動詞+O+原形）の形で「魂を震えさせる」になります。"
         }
       ],
       grammar: [
@@ -229,14 +242,16 @@
         {
           en: "set sail",
           ipa: "/sɛt seɪl/",
+          pos: "熟語(自動詞的)",
           ja: "出航する、航海に出る／新たな挑戦へ踏み出す",
-          detail: "sail 単体より「帆を張って旅立つ」動きと勢いが出る定番熟語。"
+          detail: "目的語なしで「出航する」を表す定番熟語。目的地を言うときは前置詞 for を付けて set sail for ~。"
         },
         {
           en: "stay alive",
           ipa: "/steɪ əˈlaɪv/",
+          pos: "動詞(自)＋形容詞",
           ja: "生き続ける、ただ生き延びる",
-          detail: "live よりも「ただ生存状態を保つ」ニュアンスが強く出るため、「挑戦（set sail）」との対比が一層鮮やかになります。"
+          detail: "自動詞 stay（〜のままでいる）＋補語 alive（生きている）。「ただ生存状態を保つ」ニュアンスが出ます。"
         }
       ],
       grammar: [
@@ -261,32 +276,37 @@
         {
           en: "get rewarded",
           ipa: "/ɡɛt rɪˈwɔːrdɪd/",
+          pos: "受動態句(口語)",
           ja: "報いを受ける、見返りをもらう",
-          detail: "receive a reward の口語表現。get + 過去分詞は話し言葉の受動態として超頻出です。"
+          detail: "get + 過去分詞の口語受動態。ここでは動名詞 Getting rewarded として文の主語になっています。"
         },
         {
           en: "drain ~ out of ...",
           ipa: "/dreɪn ... aʊt ʌv/",
+          pos: "動詞(他)＋前置詞句",
           ja: "…から〜を吸い尽くす、根こそぎ奪う",
-          detail: "right out of で「ごっそり・まるごと」と強調できます。"
+          detail: "他動詞 drain が目的語（the purity）を直接取り、out of ~ で奪い去る元の場所を示します。"
         },
         {
           en: "get tainted",
           ipa: "/ɡɛt ˈteɪntɪd/",
+          pos: "受動態句(口語)",
           ja: "汚される、汚濁に塗れる、純粋さを失う",
-          detail: "清らかだったものが毒や濁りに染まるニュアンスを持つ重要語。"
+          detail: "他動詞 taint（汚す）の過去分詞に get を付けた口語受動態。「清らかだったものが濁りに染まる」用法。"
         },
         {
           en: "first spark",
           ipa: "/fɜːrst spɑːrk/",
+          pos: "名詞句",
           ja: "初心、最初に燃えた純粋な情熱の火種",
-          detail: "「初心」を spark（火花・ひらめき）で言い換えると感情ごとスッと伝わります。"
+          detail: "「初心」を名詞 spark（火花・ひらめき）で比喩的に言い換えた表現です。"
         },
         {
           en: "complacency",
           ipa: "/kəmˈpleɪsənsi/",
+          pos: "名詞(不可算)",
           ja: "自己満足、現状に甘んじた慢心",
-          detail: "向上心が止まった危険な満足を指す語彙（形容詞 complacent）。"
+          detail: "向上心が止まった危険な満足を指す不可算名詞（形容詞は complacent）。"
         }
       ],
       grammar: [
@@ -311,26 +331,30 @@
         {
           en: "not even worth ~",
           ipa: "/nɑːt ˈiːvən wɜːrθ/",
+          pos: "形容詞句",
           ja: "〜の価値さえない、〜にも及ばない",
-          detail: "even を挟むことで「一行にも若かない」の鋭いニュアンスがそのまま出ます。"
+          detail: "worth は前置詞のように直後に名詞・動名詞を取る特殊な形容詞。even で「〜さえ」と強調します。"
         },
         {
           en: "stand for ~",
           ipa: "/stænd fɔːr/",
+          pos: "句動詞(自＋前)",
           ja: "〜を表す、〜を象徴する",
-          detail: "represent より会話で自然に使える頻出熟語。"
+          detail: "自動詞 stand + 前置詞 for で他動詞 represent と同じ働きをします。会話の超定番熟語。"
         },
         {
           en: "measure up to ~",
           ipa: "/ˈmɛʒər ʌp tuː/",
+          pos: "句動詞(自＋副＋前)",
           ja: "〜に匹敵する、〜に及ぶ",
-          detail: "「及ばない」の超ネイティブ口語表現。"
+          detail: "前置詞 to の後ろに基準となる名詞を置いて「水準に達する」を表すネイティブ口語表現。"
         },
         {
           en: "spark (courage)",
           ipa: "/spɑːrk ˈkɜːrɪdʒ/",
+          pos: "動詞(他)",
           ja: "（勇気・情熱に）火をつける、奮い立たせる",
-          detail: "厳しさが勇気にパッと火をつける臨場感が出る動詞です。"
+          detail: "real courage を直接目的語に取る他動詞用法。パッと火をつける臨場感が出ます。"
         }
       ],
       grammar: [
@@ -355,20 +379,23 @@
         {
           en: "be born to ~",
           ipa: "/biː bɔːrn tuː/",
+          pos: "熟語(受動態＋不定詞)",
           ja: "〜するために生まれてきた",
-          detail: "人生の目的や使命を語る超定番表現。"
+          detail: "be born + to不定詞で生まれ持った使命・目的を表す超定番パターン。"
         },
         {
           en: "pray for ~",
           ipa: "/preɪ fɔːr/",
+          pos: "動詞(自)＋前置詞",
           ja: "〜を祈る、心から願う",
-          detail: "wish for より深く切実な「祈り」のニュアンス。"
+          detail: "pray は自動詞なので、祈る対象の前には必ず前置詞 for を置きます。"
         },
         {
           en: "fall in love with ~",
           ipa: "/fɔːl ɪn lʌv wɪð/",
+          pos: "熟語(自動詞的)",
           ja: "〜に恋をする、深く惚れ込む",
-          detail: "人だけでなく、音楽・仕事・宇宙の根源など心を奪われる対象すべてに使えます。"
+          detail: "前置詞 with の後ろに恋の対象を置きます。人以外にも理念や宇宙の根源などに広く使えます。"
         }
       ],
       grammar: [
@@ -391,22 +418,25 @@
       note: "『ツァラトゥストラはかく語りき』より。現状の自分に安住せず、常に自分自身を超え続ける人間の宿命を示す言葉です。",
       vocab: [
         {
-          en: "grow past ~",
-          ipa: "/ɡroʊ pæst/",
-          ja: "〜を乗り越えて成長する、卒業する",
-          detail: "過去の自分の殻を破って先へ進むニュアンスの自然な口語熟語。"
-        },
-        {
           en: "be meant to ~",
           ipa: "/biː mɛnt tuː/",
+          pos: "熟語(受動態＋不定詞)",
           ja: "〜する運命にある、〜するようになっている",
-          detail: "must よりも「人間とは本来そういうものだ」という深い宿命感を口語で表せます。"
+          detail: "mean（意図する）の受動態＋to不定詞。「本来そういう宿命だ」を口語で表せます。"
+        },
+        {
+          en: "grow past ~",
+          ipa: "/ɡroʊ pæst/",
+          pos: "動詞(自)＋前置詞",
+          ja: "〜を乗り越えて成長する、卒業する",
+          detail: "自動詞 grow + 前置詞 past（〜を通り越して）。過去の自分の殻を破って先へ進む口語熟語。"
         },
         {
           en: "overcome",
           ipa: "/ˌoʊvərˈkʌm/",
+          pos: "動詞(他)",
           ja: "克服する、打ち勝つ、超克する",
-          detail: "困難だけでなく「自分の限界を超える」という意味でもよく使われる動詞。"
+          detail: "対象を直接目的語に取る他動詞（ここでは前の something が目的語）。"
         }
       ],
       grammar: [
@@ -427,14 +457,16 @@
         {
           en: "at the very peak of ~",
           ipa: "/æt ðə ˈvɛri piːk ʌv/",
+          pos: "前置詞句",
           ja: "〜のまさに頂点で、極みにおいて",
-          detail: "the very を添えることで「一番の極点」をグッと強調できます。"
+          detail: "形容詞 very を the の直後に置いて「まさにその頂点」を強く強調する用法。"
         },
         {
           en: "knowing",
           ipa: "/ˈnoʊɪŋ/",
+          pos: "動名詞(名詞的)",
           ja: "知ること、知性・理解",
-          detail: "knowledge より動的で「深く知り尽くしていく営み」のニュアンスが出ます。"
+          detail: "前置詞 of の目的語として動名詞を使い、「深く知り尽くしていく営み」の動的な響きを出しています。"
         }
       ],
       grammar: [
@@ -455,8 +487,9 @@
         {
           en: "actually",
           ipa: "/ˈæktʃuəli/",
+          pos: "副詞",
           ja: "実際に、口先だけでなく本当に",
-          detail: "口語で actually を1語挟むと「言うだけでなく本当に行動する」ニュアンスが一気に立ちます。"
+          detail: "一般動詞（does）の直前に置く副詞。「言うだけでなく本当に行動する」ニュアンスが一気に立ちます。"
         }
       ],
       grammar: [
@@ -481,14 +514,16 @@
         {
           en: "would rather A than B",
           ipa: "/wʊd ˈræðər ... ðæn/",
+          pos: "助動詞的熟語",
           ja: "BするくらいならAする方がましだ",
-          detail: "口語で「〜よりむしろこっちを選ぶ」と言い切るときの最強フレーズ（I'd rather ...）。"
+          detail: "would rather の後ろは動詞の原形（be）。口語で「〜よりむしろこっちを選ぶ」と言い切る最強フレーズ。"
         },
         {
           en: "restless",
           ipa: "/ˈrɛstləs/",
+          pos: "形容詞",
           ja: "落ち着かない、現状に満足できず求め続ける",
-          detail: "単なる不満ではなく「もっと先を求める魂の渇き」を表せる表現です。"
+          detail: "名詞 human を前から修飾する形容詞。「もっと先を求める魂の渇き」を表します。"
         }
       ],
       grammar: [
@@ -507,16 +542,18 @@
       note: "フランスの哲学者アランの言葉。本能や肉体の都合に流されず、それを突き放す意志にこそ魂が宿る。",
       vocab: [
         {
-          en: "say no to ~",
-          ipa: "/seɪ noʊ tuː/",
-          ja: "〜にノーと言う、〜を断固拒絶する",
-          detail: "refuse よりも口語的で、自分の意志でキッパリ退ける力強さが出ます。"
-        },
-        {
           en: "the part of you that ~",
           ipa: "/ðə pɑːrt ʌv juː ðæt/",
+          pos: "名詞句＋関係節",
           ja: "自分の中の〜する部分",
-          detail: "内面の働きを英語で語るときにとても使いやすい口語表現です。"
+          detail: "関係代名詞 that 以下が the part を修飾し、内面の働きを英語で語るときにとても便利な型です。"
+        },
+        {
+          en: "say no to ~",
+          ipa: "/seɪ noʊ tuː/",
+          pos: "熟語(他動詞＋前置詞)",
+          ja: "〜にノーと言う、〜を断固拒絶する",
+          detail: "say no + 前置詞 to + 対象。refuse より口語的で、自分の意志でキッパリ退ける力強さが出ます。"
         }
       ],
       grammar: [
@@ -537,14 +574,16 @@
         {
           en: "show up",
           ipa: "/ʃoʊ ʌp/",
+          pos: "句動詞(自)",
           ja: "姿を現す、ようやく見えてくる",
-          detail: "会話の超定番句動詞。「本当の始まりは最後にようやく姿を現す」という自然な語り口になります。"
+          detail: "目的語を取らない自動詞の句動詞。「本当の始まりは最後にようやく姿を現す」という自然な語り口。"
         },
         {
           en: "at the very end",
           ipa: "/æt ðə ˈvɛri ɛnd/",
+          pos: "前置詞句(副詞的)",
           ja: "まさにその終着点で、一番最後に",
-          detail: "at the end に very を挟むだけで「とことんやり切った果てに」という重みが出ます。"
+          detail: "動詞 show up を修飾する前置詞句。very を挟むだけで「やり切った果てに」という重みが出ます。"
         }
       ],
       grammar: [
@@ -565,14 +604,16 @@
         {
           en: "right in the middle of ~",
           ipa: "/raɪt ɪn ðə ˈmɪdəl ʌv/",
+          pos: "副詞＋前置詞句",
           ja: "〜のど真ん中に、まさに〜のただ中で",
-          detail: "right を頭に付けるのがネイティブ口語のコツ。「まさに苦しみのど真ん中に」と鋭く響きます。"
+          detail: "強調副詞 right を前置詞句の頭に置くネイティブ口語の定番用法。"
         },
         {
           en: "suffering",
           ipa: "/ˈsʌfərɪŋ/",
+          pos: "名詞(不可算)",
           ja: "苦しみ、苦悩",
-          detail: "pain（物理的な痛み）より深く、精神的・実存的な苦悩を指します。"
+          detail: "前置詞 of の目的語となる不可算名詞。物理的な痛み（pain）より深い実存的な苦悩を指します。"
         }
       ],
       grammar: [
@@ -593,8 +634,9 @@
         {
           en: "all the way down",
           ipa: "/ɔːl ðə weɪ daʊn/",
+          pos: "副詞句",
           ja: "底まで完全に、最後まで徹底的に",
-          detail: "「堕ちきる」の徹底ぶりを表す力強い口語表現。"
+          detail: "自動詞 fall（堕ちる）を修飾する副詞句。「堕ちきる」の徹底ぶりを表す力強い口語表現。"
         }
       ],
       grammar: [
@@ -615,14 +657,16 @@
         {
           en: "make it there",
           ipa: "/meɪk ɪt ðɛər/",
+          pos: "熟語(他動詞＋副詞)",
           ja: "そこにたどり着く、到達する",
-          detail: "reach よりはるかに会話的な「なんとか辿り着く」の定番熟語。"
+          detail: "make it（成功する・辿り着く）＋場所の副詞 there。reach よりはるかに会話的な定番熟語。"
         },
         {
           en: "why on earth ~?",
           ipa: "/waɪ ɑːn ɜːrθ/",
+          pos: "疑問副詞＋強調句",
           ja: "いったいどうして〜なのか？（強い反語）",
-          detail: "on earth を疑問詞の後ろに置くと「そんなはずがあるものか！」という強い感情が乗ります。"
+          detail: "疑問詞の直後に前置詞句 on earth を置いて「そんなはずがあるものか！」と強く強調する用法。"
         }
       ],
       grammar: [

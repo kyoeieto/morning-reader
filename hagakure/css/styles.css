@@ -641,10 +641,9 @@ button {
 
 .vocab-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
 }
 
 .vocab-term-wrap {
@@ -666,6 +665,19 @@ button {
   font-size: 12.5px;
   color: var(--ink-muted);
   letter-spacing: 0.01em;
+}
+
+.vocab-pos {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  color: var(--gold);
+  font-family: var(--font-ja);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
 }
 
 .vocab-play-btn {
@@ -696,9 +708,10 @@ button {
 }
 
 .vocab-ja {
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--seal);
   font-weight: 600;
+  text-align: left;
 }
 
 .vocab-detail, .grammar-detail {
