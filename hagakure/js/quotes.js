@@ -38,11 +38,13 @@
       vocab: [
         {
           en: "when it comes down to it",
+          ipa: "/wɛn ɪt kʌmz daʊn tuː ɪt/",
           ja: "突き詰めて言えば、要するに",
           detail: "複雑な本質を一言でズバッと言い切る超頻出の口語フレーズ。"
         },
         {
           en: "without hesitation",
+          ipa: "/wɪˈðaʊt ˌhɛzɪˈteɪʃən/",
           ja: "ためらわずに、迷いなく",
           detail: "hesitate（ためらう）の名詞形 hesitation を使った自然な表現。覚悟の潔さを表します。"
         }
@@ -68,16 +70,19 @@
       vocab: [
         {
           en: "let yourself ~",
+          ipa: "/lɛt jʊərˈsɛlf/",
           ja: "思い切って自分を〜させる、〜に委ねる",
           detail: "口語でとてもよく使う表現。let yourself die fresh で「毎回まっさらな気持ちで死に切る」。"
         },
         {
           en: "see ~ through",
+          ipa: "/siː ... θruː/",
           ja: "〜を最後までやり抜く、仕果す",
           detail: "途中で投げ出さず完遂する意味の重要な句動詞。see your calling through =「天職を全うする」。"
         },
         {
           en: "life's calling",
+          ipa: "/laɪfs ˈkɔːlɪŋ/",
           ja: "天職、一生を懸ける使命（家職）",
           detail: "単なる仕事（job）ではなく、内側から呼ばれるような使命感を calling と言います。"
         }
@@ -103,11 +108,13 @@
       vocab: [
         {
           en: "beat other people",
+          ipa: "/biːt ˈʌðər ˈpiːpəl/",
           ja: "他人に勝つ、負かす",
           detail: "「人に勝つ」は win ではなく beat + 人 を使うのが自然な口語英語です。"
         },
         {
           en: "sure know",
+          ipa: "/ʃʊər noʊ/",
           ja: "確かに知っている、間違いなく分かっている",
           detail: "口語の強調表現。I do know よりもさらに話し言葉らしい力強さが出ます。"
         }
@@ -129,11 +136,13 @@
       vocab: [
         {
           en: "overthink",
+          ipa: "/ˌoʊvərˈθɪŋk/",
           ja: "考えすぎる、思い悩む",
           detail: "日常会話で超頻出の動詞。Don't overthink it!（考えすぎるな！）はそのまま使えます。"
         },
         {
           en: "think ~ through",
+          ipa: "/θɪŋk ... θruː/",
           ja: "〜を最後までじっくり考え抜く",
           detail: "through が付くと「細部まで抜け漏れなく考え切る」ニュアンスになります。"
         }
@@ -157,6 +166,7 @@
       vocab: [
         {
           en: "look ~ straight in the eye",
+          ipa: "/lʊk ... streɪt ɪn ði aɪ/",
           ja: "〜を真っ正面から直視する、目を逸らさず向き合う",
           detail: "face the reality より生き生きとした口語イディオム。「死を真正面から見つめる」迫力が出ます。"
         }
@@ -178,16 +188,19 @@
       vocab: [
         {
           en: "shrink yourself",
+          ipa: "/ʃrɪŋk jʊərˈsɛlf/",
           ja: "自分を小さく縮こまらせる",
           detail: "shrink は「縮む・縮める」。自分を押し殺して小さくまとまる比喩として英語圏でも非常に伝わりやすい表現です。"
         },
         {
           en: "common sense",
+          ipa: "/ˈkɑːmən sɛns/",
           ja: "常識、世間の当たり前",
           detail: "ここでは the cage of common sense（常識という檻）として使っています。"
         },
         {
           en: "tremble",
+          ipa: "/ˈtrɛmbəl/",
           ja: "震える（感動・畏敬・緊張で）",
           detail: "shake より繊細で、魂や心が深く揺さぶられて震えるニュアンスを持ちます。"
         }
@@ -215,11 +228,13 @@
       vocab: [
         {
           en: "set sail",
+          ipa: "/sɛt seɪl/",
           ja: "出航する、航海に出る／新たな挑戦へ踏み出す",
           detail: "sail 単体より「帆を張って旅立つ」動きと勢いが出る定番熟語。"
         },
         {
           en: "stay alive",
+          ipa: "/steɪ əˈlaɪv/",
           ja: "生き続ける、ただ生き延びる",
           detail: "live よりも「ただ生存状態を保つ」ニュアンスが強く出るため、「挑戦（set sail）」との対比が一層鮮やかになります。"
         }
@@ -245,26 +260,31 @@
       vocab: [
         {
           en: "get rewarded",
+          ipa: "/ɡɛt rɪˈwɔːrdɪd/",
           ja: "報いを受ける、見返りをもらう",
           detail: "receive a reward の口語表現。get + 過去分詞は話し言葉の受動態として超頻出です。"
         },
         {
           en: "drain ~ out of ...",
+          ipa: "/dreɪn ... aʊt ʌv/",
           ja: "…から〜を吸い尽くす、根こそぎ奪う",
           detail: "right out of で「ごっそり・まるごと」と強調できます。"
         },
         {
           en: "get tainted",
+          ipa: "/ɡɛt ˈteɪntɪd/",
           ja: "汚される、汚濁に塗れる、純粋さを失う",
           detail: "清らかだったものが毒や濁りに染まるニュアンスを持つ重要語。"
         },
         {
           en: "first spark",
+          ipa: "/fɜːrst spɑːrk/",
           ja: "初心、最初に燃えた純粋な情熱の火種",
           detail: "「初心」を spark（火花・ひらめき）で言い換えると感情ごとスッと伝わります。"
         },
         {
           en: "complacency",
+          ipa: "/kəmˈpleɪsənsi/",
           ja: "自己満足、現状に甘んじた慢心",
           detail: "向上心が止まった危険な満足を指す語彙（形容詞 complacent）。"
         }
@@ -290,21 +310,25 @@
       vocab: [
         {
           en: "not even worth ~",
+          ipa: "/nɑːt ˈiːvən wɜːrθ/",
           ja: "〜の価値さえない、〜にも及ばない",
           detail: "even を挟むことで「一行にも若かない」の鋭いニュアンスがそのまま出ます。"
         },
         {
           en: "stand for ~",
+          ipa: "/stænd fɔːr/",
           ja: "〜を表す、〜を象徴する",
           detail: "represent より会話で自然に使える頻出熟語。"
         },
         {
           en: "measure up to ~",
+          ipa: "/ˈmɛʒər ʌp tuː/",
           ja: "〜に匹敵する、〜に及ぶ",
           detail: "「及ばない」の超ネイティブ口語表現。"
         },
         {
           en: "spark (courage)",
+          ipa: "/spɑːrk ˈkɜːrɪdʒ/",
           ja: "（勇気・情熱に）火をつける、奮い立たせる",
           detail: "厳しさが勇気にパッと火をつける臨場感が出る動詞です。"
         }
@@ -330,16 +354,19 @@
       vocab: [
         {
           en: "be born to ~",
+          ipa: "/biː bɔːrn tuː/",
           ja: "〜するために生まれてきた",
           detail: "人生の目的や使命を語る超定番表現。"
         },
         {
           en: "pray for ~",
+          ipa: "/preɪ fɔːr/",
           ja: "〜を祈る、心から願う",
           detail: "wish for より深く切実な「祈り」のニュアンス。"
         },
         {
           en: "fall in love with ~",
+          ipa: "/fɔːl ɪn lʌv wɪð/",
           ja: "〜に恋をする、深く惚れ込む",
           detail: "人だけでなく、音楽・仕事・宇宙の根源など心を奪われる対象すべてに使えます。"
         }
@@ -365,16 +392,19 @@
       vocab: [
         {
           en: "grow past ~",
+          ipa: "/ɡroʊ pæst/",
           ja: "〜を乗り越えて成長する、卒業する",
           detail: "過去の自分の殻を破って先へ進むニュアンスの自然な口語熟語。"
         },
         {
           en: "be meant to ~",
+          ipa: "/biː mɛnt tuː/",
           ja: "〜する運命にある、〜するようになっている",
           detail: "must よりも「人間とは本来そういうものだ」という深い宿命感を口語で表せます。"
         },
         {
           en: "overcome",
+          ipa: "/ˌoʊvərˈkʌm/",
           ja: "克服する、打ち勝つ、超克する",
           detail: "困難だけでなく「自分の限界を超える」という意味でもよく使われる動詞。"
         }
@@ -396,11 +426,13 @@
       vocab: [
         {
           en: "at the very peak of ~",
+          ipa: "/æt ðə ˈvɛri piːk ʌv/",
           ja: "〜のまさに頂点で、極みにおいて",
           detail: "the very を添えることで「一番の極点」をグッと強調できます。"
         },
         {
           en: "knowing",
+          ipa: "/ˈnoʊɪŋ/",
           ja: "知ること、知性・理解",
           detail: "knowledge より動的で「深く知り尽くしていく営み」のニュアンスが出ます。"
         }
@@ -422,6 +454,7 @@
       vocab: [
         {
           en: "actually",
+          ipa: "/ˈæktʃuəli/",
           ja: "実際に、口先だけでなく本当に",
           detail: "口語で actually を1語挟むと「言うだけでなく本当に行動する」ニュアンスが一気に立ちます。"
         }
@@ -447,11 +480,13 @@
       vocab: [
         {
           en: "would rather A than B",
+          ipa: "/wʊd ˈræðər ... ðæn/",
           ja: "BするくらいならAする方がましだ",
           detail: "口語で「〜よりむしろこっちを選ぶ」と言い切るときの最強フレーズ（I'd rather ...）。"
         },
         {
           en: "restless",
+          ipa: "/ˈrɛstləs/",
           ja: "落ち着かない、現状に満足できず求め続ける",
           detail: "単なる不満ではなく「もっと先を求める魂の渇き」を表せる表現です。"
         }
@@ -473,11 +508,13 @@
       vocab: [
         {
           en: "say no to ~",
+          ipa: "/seɪ noʊ tuː/",
           ja: "〜にノーと言う、〜を断固拒絶する",
           detail: "refuse よりも口語的で、自分の意志でキッパリ退ける力強さが出ます。"
         },
         {
           en: "the part of you that ~",
+          ipa: "/ðə pɑːrt ʌv juː ðæt/",
           ja: "自分の中の〜する部分",
           detail: "内面の働きを英語で語るときにとても使いやすい口語表現です。"
         }
@@ -499,11 +536,13 @@
       vocab: [
         {
           en: "show up",
+          ipa: "/ʃoʊ ʌp/",
           ja: "姿を現す、ようやく見えてくる",
           detail: "会話の超定番句動詞。「本当の始まりは最後にようやく姿を現す」という自然な語り口になります。"
         },
         {
           en: "at the very end",
+          ipa: "/æt ðə ˈvɛri ɛnd/",
           ja: "まさにその終着点で、一番最後に",
           detail: "at the end に very を挟むだけで「とことんやり切った果てに」という重みが出ます。"
         }
@@ -525,11 +564,13 @@
       vocab: [
         {
           en: "right in the middle of ~",
+          ipa: "/raɪt ɪn ðə ˈmɪdəl ʌv/",
           ja: "〜のど真ん中に、まさに〜のただ中で",
           detail: "right を頭に付けるのがネイティブ口語のコツ。「まさに苦しみのど真ん中に」と鋭く響きます。"
         },
         {
           en: "suffering",
+          ipa: "/ˈsʌfərɪŋ/",
           ja: "苦しみ、苦悩",
           detail: "pain（物理的な痛み）より深く、精神的・実存的な苦悩を指します。"
         }
@@ -551,6 +592,7 @@
       vocab: [
         {
           en: "all the way down",
+          ipa: "/ɔːl ðə weɪ daʊn/",
           ja: "底まで完全に、最後まで徹底的に",
           detail: "「堕ちきる」の徹底ぶりを表す力強い口語表現。"
         }
@@ -572,11 +614,13 @@
       vocab: [
         {
           en: "make it there",
+          ipa: "/meɪk ɪt ðɛər/",
           ja: "そこにたどり着く、到達する",
           detail: "reach よりはるかに会話的な「なんとか辿り着く」の定番熟語。"
         },
         {
           en: "why on earth ~?",
+          ipa: "/waɪ ɑːn ɜːrθ/",
           ja: "いったいどうして〜なのか？（強い反語）",
           detail: "on earth を疑問詞の後ろに置くと「そんなはずがあるものか！」という強い感情が乗ります。"
         }

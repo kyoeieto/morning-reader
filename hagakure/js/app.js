@@ -295,10 +295,10 @@
       "【厳守ルール】",
       "1. en は硬い文語調・直訳を避け、血の通った自然な「口語英語（spoken English）」にする。",
       "2. note は日本語で1〜2文、言葉の背景や核心を簡潔に解説する。",
-      "3. vocab は英訳中の重要な単語・熟語を3〜6個選び、{en, ja, detail} で解説する。",
+      "3. vocab は英訳中の重要な単語・熟語を3〜6個選び、{en, ipa, ja, detail} で解説する（ipa はアメリカ英語の国際音声記号を /.../ 形式で必ず付ける）。",
       "4. grammar は英訳中の活かせる構文・文法ポイントを2〜3個選び、{pattern, detail} で解説する。",
       "5. 必ず次の JSON 形式だけを返し、マークダウン記法は含めないこと：",
-      '{"en":"...","note":"...","vocab":[{"en":"...","ja":"...","detail":"..."}],"grammar":[{"pattern":"...","detail":"..."}]}'
+      '{"en":"...","note":"...","vocab":[{"en":"...","ipa":"/.../","ja":"...","detail":"..."}],"grammar":[{"pattern":"...","detail":"..."}]}'
     ].join("\n");
 
     const data = await callGeminiText(apiKey, {
@@ -338,10 +338,10 @@
       "",
       "【厳守ルール】",
       "1. リクエストされた単語・熟語・表現・ニュアンス・文法について、分かりやすく丁寧に解説すること。",
-      "2. 単語や熟語・表現の解説は add_vocab（[{en, ja, detail}]）に入れ、構文・文法・ニュアンス比較や例文などの解説は add_grammar（[{pattern, detail}]）に入れること（必要な方だけでも両方でも可）。",
+      "2. 単語や熟語・表現の解説は add_vocab（[{en, ipa, ja, detail}]、ipaは /.../ 形式の発音記号）に入れ、構文・文法・ニュアンス比較や例文などの解説は add_grammar（[{pattern, detail}]）に入れること（必要な方だけでも両方でも可）。",
       "3. 既存の解説を重複して書き直さず、今回新しく追記すべき項目だけを返すこと。",
       "4. 必ず次の JSON 形式だけを返し、マークダウン記法は含めないこと：",
-      '{"add_vocab":[{"en":"...","ja":"...","detail":"..."}],"add_grammar":[{"pattern":"...","detail":"..."}]}'
+      '{"add_vocab":[{"en":"...","ipa":"/.../","ja":"...","detail":"..."}],"add_grammar":[{"pattern":"...","detail":"..."}]}'
     ].join("\n");
 
     const data = await callGeminiText(apiKey, {
@@ -506,6 +506,7 @@
                 <div class="vocab-head">
                   <span class="vocab-term-wrap">
                     <span class="vocab-term">${escapeHtml(v.en)}</span>
+                    ${v.ipa ? `<span class="vocab-ipa">${escapeHtml(v.ipa)}</span>` : ""}
                     <button type="button" class="vocab-play-btn js-vocab-play-btn ${isPlaying ? "playing" : ""}" data-vid="${escapeHtml(vid)}" data-term="${escapeHtml(v.en)}" title="この単語・熟語を聴く" aria-label="この単語・熟語を聴く">${isPlaying ? (spState.loading ? "..." : "■") : "▶"}</button>
                   </span>
                   <span class="vocab-ja">${escapeHtml(v.ja)}</span>
@@ -759,7 +760,13 @@
   /* ==================== 名言追加・編集モーダル ==================== */
   function formatVocabLines(vocab) {
     return (vocab || [])
-      .map((v) => [v.en || "", v.ja || "", v.detail || ""].filter((s, i) => i < 2 || s).join(" | "))
+      .map((v) => {
+        const cols = [v.en || ""];
+        if (v.ipa) cols.push(v.ipa);
+        cols.push(v.ja || "");
+        if (v.detail) cols.push(v.detail);
+        return cols.join(" | ");
+      })
       .join("\n");
   }
 
@@ -856,8 +863,19 @@
       .filter(Boolean)
       .map((line) => {
         const parts = line.split("|").map((p) => p.trim());
+        const en = parts[0] || "";
+        // 2列目が /.../ または [...] なら発音記号（ipa）として解釈
+        if (parts.length >= 3 && /^[/[].*[/\]]$/.test(parts[1])) {
+          return {
+            en,
+            ipa: parts[1],
+            ja: parts[2] || "",
+            detail: parts.slice(3).join(" | ") || ""
+          };
+        }
         return {
-          en: parts[0] || "",
+          en,
+          ipa: "",
           ja: parts[1] || "",
           detail: parts.slice(2).join(" | ") || ""
         };
