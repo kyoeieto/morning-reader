@@ -1,9 +1,10 @@
-const CACHE_NAME = 'iron-log-v15';
+const CACHE_NAME = 'iron-log-v16';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
   './css/styles.css',
   './js/store.js',
   './js/analytics.js',
