@@ -423,6 +423,13 @@
       }
     });
 
+    document.querySelectorAll(".js-vocab-play-btn").forEach((vBtn) => {
+      const vid = vBtn.dataset.vid;
+      const isPlaying = spState.playing && spState.quoteId === vid;
+      vBtn.classList.toggle("playing", isPlaying);
+      vBtn.textContent = isPlaying ? (spState.loading ? "..." : "■") : "▶";
+    });
+
     if (state.mokusouOpen) {
       const cur = getCurrentMokusouQuote();
       const mBtn = $("btnMokusouPlay");
@@ -469,11 +476,21 @@
       .join("");
   }
 
+  function cleanVocabForSpeech(term) {
+    return String(term || "")
+      .replace(/[（(]([^）)]+)[）)]/g, " $1 ")
+      .replace(/[~〜…]+|\.\.\./g, " ")
+      .replace(/[／/]/g, ", ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   /* ==================== 描画：語彙・構文HTML ==================== */
   function buildStudyHtml(item) {
     const hasVocab = Array.isArray(item.vocab) && item.vocab.length > 0;
     const hasGrammar = Array.isArray(item.grammar) && item.grammar.length > 0;
     if (!hasVocab && !hasGrammar) return "";
+    const spState = HG.Speech.getState();
 
     const vocabHtml = hasVocab
       ? `
@@ -481,16 +498,21 @@
           <h4 class="study-section-title">単語・熟語</h4>
           <ul class="vocab-list">
             ${item.vocab
-              .map(
-                (v) => `
+              .map((v, idx) => {
+                const vid = `vocab::${item.id}::${idx}`;
+                const isPlaying = spState.playing && spState.quoteId === vid;
+                return `
               <li class="vocab-item">
                 <div class="vocab-head">
-                  <span class="vocab-term">${escapeHtml(v.en)}</span>
+                  <span class="vocab-term-wrap">
+                    <span class="vocab-term">${escapeHtml(v.en)}</span>
+                    <button type="button" class="vocab-play-btn js-vocab-play-btn ${isPlaying ? "playing" : ""}" data-vid="${escapeHtml(vid)}" data-term="${escapeHtml(v.en)}" title="この単語・熟語を聴く" aria-label="この単語・熟語を聴く">${isPlaying ? (spState.loading ? "..." : "■") : "▶"}</button>
+                  </span>
                   <span class="vocab-ja">${escapeHtml(v.ja)}</span>
                 </div>
                 ${v.detail ? `<div class="vocab-detail">${escapeHtml(v.detail)}</div>` : ""}
-              </li>`
-              )
+              </li>`;
+              })
               .join("")}
           </ul>
         </div>`
@@ -993,6 +1015,14 @@
       toggleFavorite(q.id);
       renderMokusou();
     });
+    $("mokusouStage").addEventListener("click", (e) => {
+      const vocabPlayBtn = e.target.closest(".js-vocab-play-btn");
+      if (vocabPlayBtn) {
+        const vid = vocabPlayBtn.dataset.vid;
+        const spoken = cleanVocabForSpeech(vocabPlayBtn.dataset.term);
+        if (spoken) HG.Speech.play(vid, spoken);
+      }
+    });
 
     // 検索・一括開閉（ブラウザのパスワード自動入力が検索欄にメアドを入れるのを防止）
     const searchEl = $("searchInput");
@@ -1048,6 +1078,14 @@
 
     // 名言一覧の委譲イベント
     $("quoteList").addEventListener("click", (e) => {
+      const vocabPlayBtn = e.target.closest(".js-vocab-play-btn");
+      if (vocabPlayBtn) {
+        const vid = vocabPlayBtn.dataset.vid;
+        const spoken = cleanVocabForSpeech(vocabPlayBtn.dataset.term);
+        if (spoken) HG.Speech.play(vid, spoken);
+        return;
+      }
+
       const playBtn = e.target.closest(".js-play-btn");
       if (playBtn) {
         const q = getAllQuotes().find((x) => x.id === playBtn.dataset.id);
