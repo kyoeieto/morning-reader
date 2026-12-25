@@ -5,18 +5,18 @@
  *   ログデータからしか見えない具体的インサイトを算出
  */
 
-/** 推定1RM (Epley式) */
+/** 推定1RM (O'Conner式：日本のベンチプレス定番の ÷40 換算) */
 export function calc1RM(weight, reps) {
   if (!weight || !reps) return 0;
   if (reps === 1) return Math.round(weight * 10) / 10;
-  return Math.round(weight * (1 + reps / 30) * 10) / 10;
+  return Math.round(weight * (1 + reps / 40) * 10) / 10;
 }
 
-/** 目標1RMに到達するために必要な最小レップ数を逆算 */
+/** 目標1RMに到達するために必要な最小レップ数を逆算 (O'Conner式) */
 export function requiredRepsFor1RM(weight, target1RM) {
   if (!weight || weight <= 0) return null;
   if (weight >= target1RM) return 1;
-  const raw = 30 * (target1RM / weight - 1);
+  const raw = 40 * (target1RM / weight - 1);
   return Math.ceil(raw);
 }
 

@@ -1161,7 +1161,7 @@ function renderCoach() {
             <div class="formula-note">
               ${
                 best1RMSet
-                  ? `※ 換算MAXベスト：<strong>${best1RMSet.weight}kg × ${best1RMSet.reps}回 → 推定 ${best1RMSet.oneRM}kg</strong>（Epley式：重量 × (1 + 回数÷30) で自動算出）`
+                  ? `※ 換算MAXベスト：<strong>${best1RMSet.weight}kg × ${best1RMSet.reps}回 → 推定 ${best1RMSet.oneRM}kg</strong>（O'Conner式：重量 × (1 + 回数÷40) で自動算出）`
                   : ''
               }
             </div>
