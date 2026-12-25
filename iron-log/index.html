@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IRON LOG" />
+  <title>IRON LOG | 俺専用ホームジム記録</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>IRON LOG</h1>
+      </div>
+      <div class="header-actions">
+        <span id="demo-badge" class="pill-badge hidden">デモ</span>
+        <button id="open-cloud-btn" class="cloud-pill-btn" title="クラウド同期">
+          <span id="sync-dot" class="sync-dot"></span>
+          <span id="cloud-btn-label">同期</span>
+        </button>
+        <button id="open-pres-btn" class="header-pres-btn" title="成長プレゼンを開く">
+          <span>▶ プレゼン</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Rest Timer Floating Banner -->
+    <div id="rest-timer-bar" class="rest-timer-bar hidden">
+      <div class="timer-left">
+        <span class="timer-label">REST</span>
+        <span id="timer-display" class="timer-value">02:30</span>
+      </div>
+      <div class="timer-actions">
+        <button class="timer-chip" data-timer-delta="-30">-30s</button>
+        <button class="timer-chip" data-timer-delta="30">+30s</button>
+        <button id="timer-stop-btn" class="timer-chip danger">完了</button>
+      </div>
+    </div>
+
+    <!-- Main Content Views -->
+    <main class="main-content">
+      <!-- TAB 1: WORKOUT -->
+      <section id="view-workout" class="view active"></section>
+
+      <!-- TAB 2: CALENDAR (独立タブ) -->
+      <section id="view-calendar" class="view"></section>
+
+      <!-- TAB 3: COACH (分析・総評) -->
+      <section id="view-coach" class="view"></section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section id="view-settings" class="view"></section>
+    </main>
+
+    <!-- Bottom Navigation (4 Tabs) -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="workout">
+        <span class="nav-icon">⚡</span>
+        <span class="nav-label">記録</span>
+      </button>
+      <button class="nav-item" data-tab="calendar">
+        <span class="nav-icon">📅</span>
+        <span class="nav-label">カレンダー</span>
+      </button>
+      <button class="nav-item" data-tab="coach">
+        <span class="nav-icon">🏆</span>
+        <span class="nav-label">分析・総評</span>
+      </button>
+      <button class="nav-item" data-tab="settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">設定</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fullscreen Presentation Overlay (ワンクリック選択対応) -->
+  <div id="pres-overlay" class="pres-overlay hidden" role="dialog" aria-modal="true">
+    <div class="pres-container">
+      <div class="pres-top-bar">
+        <span class="pres-subtitle">GROWTH PRESENTATION</span>
+        <button id="close-pres-btn" class="icon-close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <div id="pres-tabs" class="pres-tabs"></div>
+      <div id="pres-stage" class="pres-stage"></div>
+      <div class="pres-controls">
+        <button id="pres-prev-btn" class="pres-nav-btn">← 前へ</button>
+        <span id="pres-counter" class="pres-counter">1 / 5</span>
+        <button id="pres-next-btn" class="pres-nav-btn primary">次へ →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Exercise Modal -->
+  <div id="exercise-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>種目を追加</h2>
+        <button id="close-modal-btn" class="icon-close-btn">✕</button>
+      </div>
+      <form id="add-exercise-form" class="modal-form">
+        <label>
+          <span>種目名</span>
+          <input type="text" name="name" placeholder="例: インクラインダンベルプレス" required />
+        </label>
+        <div class="form-row">
+          <label>
+            <span>部位</span>
+            <select name="bodyPart">
+              <option value="胸">胸</option>
+              <option value="肩">肩</option>
+              <option value="背中・脚">背中・脚</option>
+              <option value="腕">腕</option>
+              <option value="脚">脚</option>
+              <option value="体幹">体幹</option>
+            </select>
+          </label>
+          <label>
+            <span>普段の重量 (kg)</span>
+            <input type="number" name="defaultWeight" step="0.5" value="20" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>
+            <span>重量の刻み (kg)</span>
+            <input type="number" name="weightStep" step="0.25" value="2.5" required />
+          </label>
+          <label>
+            <span>目標回数</span>
+            <input type="number" name="targetReps" value="8" min="1" max="30" required />
+          </label>
+        </div>
+        <button type="submit" class="primary-btn full">追加する</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Modal -->
+  <div id="cloud-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>☁️ クラウド同期（Supabase）</h2>
+        <button id="close-cloud-modal-btn" class="icon-close-btn">✕</button>
+      </div>
+      <p id="cloud-status-text" class="advice-body" style="margin-bottom:12px;">
+        葉隠・Morning Reader と同じアカウントでログインすると、iPhone・Android・Mac で筋トレ記録が自動同期されます。
+      </p>
+      <form id="cloud-login-form" class="modal-form">
+        <label>
+          <span>メールアドレス</span>
+          <input type="email" name="email" autocomplete="username" required />
+        </label>
+        <label>
+          <span>パスワード</span>
+          <input type="password" name="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="primary-btn full">ログインして同期</button>
+      </form>
+      <div id="cloud-signed-in-box" class="settings-actions hidden">
+        <button id="cloud-sync-now-btn" class="primary-btn full">今すぐ最新を同期する</button>
+        <button id="cloud-logout-btn" class="secondary-btn danger">ログアウト</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
