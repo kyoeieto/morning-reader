@@ -28,6 +28,8 @@
     search: "",
     expandAll: false,
     editingReflectionId: null,
+    selectedLookup: null, // { quoteId, term }
+    openStudyIds: {},     // { [quoteId]: true } 追加直後にアコーディオンを自動展開
     mokusouOpen: false,
     mokusouIndex: 0,
     mokusouShowDetail: false,
@@ -485,6 +487,101 @@
       .trim();
   }
 
+  function renderSelectableEnglish(text, quoteId) {
+    const str = String(text || "");
+    const activeTerm = (state.selectedLookup && state.selectedLookup.quoteId === quoteId)
+      ? state.selectedLookup.term.toLowerCase()
+      : "";
+    const parts = str.split(/([A-Za-z][A-Za-z'’-]*)/g);
+    return parts
+      .map((part) => {
+        if (!/^[A-Za-z][A-Za-z'’-]*$/.test(part)) {
+          return escapeHtml(part);
+        }
+        const isSel = activeTerm && part.toLowerCase() === activeTerm;
+        return `<span class="en-word ${isSel ? "selected" : ""}" data-word="${escapeHtml(part)}" data-qid="${escapeHtml(quoteId)}">${escapeHtml(part)}</span>`;
+      })
+      .join("");
+  }
+
+  function buildLookupBarHtml(quoteId) {
+    if (!state.selectedLookup || state.selectedLookup.quoteId !== quoteId) return "";
+    const term = state.selectedLookup.term;
+    return `
+      <div class="word-lookup-bar" data-qid="${escapeHtml(quoteId)}">
+        <span>選択中：<span class="word-lookup-term">${escapeHtml(term)}</span></span>
+        <div class="word-lookup-actions">
+          <button type="button" class="btn btn-sm js-lookup-play" data-term="${escapeHtml(term)}">▶ 聴く</button>
+          <button type="button" class="btn btn-seal btn-sm js-lookup-add" data-qid="${escapeHtml(quoteId)}" data-term="${escapeHtml(term)}">✨ 単語解説に追加</button>
+          <button type="button" class="btn btn-sm btn-ghost js-lookup-close" title="閉じる">✕</button>
+        </div>
+      </div>`;
+  }
+
+  async function addSelectedWordToVocab(quoteId, term, triggerBtn) {
+    const target = getAllQuotes().find((x) => x.id === quoteId);
+    if (!target) return;
+    if (!getGeminiApiKey()) {
+      showToast("先に右上の「音声・AI」でAPIキーを設定してください");
+      openSpeechModal();
+      return;
+    }
+
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "解説を作成中...";
+    }
+
+    try {
+      const res = await generateFollowupWithAi({
+        ja: target.ja,
+        en: target.en,
+        existingVocab: formatVocabLines(target.vocab),
+        existingGrammar: formatGrammarLines(target.grammar),
+        request: `英文中の「${term}」の意味・発音記号（IPA）・この文脈でのニュアンスや使い方を、必ず add_vocab に1項目として詳しく解説してください。`
+      });
+
+      const newVocab = Array.isArray(res.add_vocab) ? res.add_vocab : [];
+      const newGrammar = Array.isArray(res.add_grammar) ? res.add_grammar : [];
+
+      if (!newVocab.length && !newGrammar.length) {
+        showToast("解説を生成できませんでした。もう一度お試しください");
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.textContent = "✨ 単語解説に追加";
+        }
+        return;
+      }
+
+      const updated = {
+        id: target.id,
+        book: target.book,
+        author: target.author,
+        ja: target.ja,
+        en: target.en,
+        note: target.note || "",
+        vocab: [...(target.vocab || []), ...newVocab],
+        grammar: [...(target.grammar || []), ...newGrammar]
+      };
+
+      const idx = state.customLogos.findIndex((x) => x.id === quoteId);
+      if (idx >= 0) state.customLogos[idx] = updated;
+      else state.customLogos.unshift(updated);
+
+      state.selectedLookup = null;
+      state.openStudyIds[quoteId] = true;
+      scheduleCloudSave();
+      renderAll();
+      showToast(`「${term}」を単語解説に追加しました`);
+    } catch (err) {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = "✨ 単語解説に追加";
+      }
+      showToast("追加に失敗しました: " + (err.message || err));
+    }
+  }
+
   /* ==================== 描画：語彙・構文HTML ==================== */
   function buildStudyHtml(item) {
     const hasVocab = Array.isArray(item.vocab) && item.vocab.length > 0;
@@ -544,8 +641,9 @@
       .filter(Boolean)
       .join(" ／ ");
 
+    const isOpen = state.expandAll || Boolean(state.openStudyIds[item.id]);
     return `
-      <details class="study-details" ${state.expandAll ? "open" : ""}>
+      <details class="study-details" ${isOpen ? "open" : ""}>
         <summary>${escapeHtml(summaryLabel)}</summary>
         <div class="study-body">
           ${vocabHtml}
@@ -593,11 +691,13 @@
         const enBlock = item.en
           ? `
             <div class="quote-en-box">
-              <p class="quote-en-text">${escapeHtml(item.en)}</p>
+              <p class="quote-en-text" data-qid="${escapeHtml(item.id)}">${renderSelectableEnglish(item.en, item.id)}</p>
+              ${buildLookupBarHtml(item.id)}
               <div class="audio-controls">
                 <button class="play-btn js-play-btn ${isPlaying ? "playing" : ""}" data-id="${escapeHtml(item.id)}">
                   ${isPlaying ? (spState.loading ? "準備中..." : "■ 停止") : `▶ 聴く (${prefs.rate}x)`}
                 </button>
+                <span style="font-size:11.5px; color:var(--ink-muted); font-family:var(--font-ja);">※ 単語タップ／なぞって解説追加</span>
               </div>
             </div>`
           : `
@@ -720,7 +820,11 @@
     const detailHtml = state.mokusouShowDetail
       ? `
         <div class="mokusou-reveal">
-          ${q.en ? `<div class="quote-en-box"><p class="quote-en-text" style="margin:0;">${escapeHtml(q.en)}</p></div>` : ""}
+          ${
+            q.en
+              ? `<div class="quote-en-box"><p class="quote-en-text" data-qid="${escapeHtml(q.id)}" style="margin:0;">${renderSelectableEnglish(q.en, q.id)}</p>${buildLookupBarHtml(q.id)}</div>`
+              : ""
+          }
           ${q.note ? `<p class="quote-note" style="margin:0;">${escapeHtml(q.note)}</p>` : ""}
           ${buildStudyHtml({ ...q })}
           <div class="reflection-box">
@@ -1034,6 +1138,7 @@
       renderMokusou();
     });
     $("mokusouStage").addEventListener("click", (e) => {
+      if (handleLookupClick(e)) return;
       const vocabPlayBtn = e.target.closest(".js-vocab-play-btn");
       if (vocabPlayBtn) {
         const vid = vocabPlayBtn.dataset.vid;
@@ -1094,8 +1199,71 @@
     $("btnGlobalStop").addEventListener("click", () => HG.Speech.stop());
     $("btnBarStop").addEventListener("click", () => HG.Speech.stop());
 
+    // 英文のドラッグ／長押し選択（複数語の熟語もまとめて選択可能）
+    function handleRangeSelection() {
+      const sel = global.getSelection ? global.getSelection() : null;
+      if (!sel || sel.isCollapsed) return;
+      const text = sel.toString().replace(/\s+/g, " ").trim();
+      if (!text || text.length > 80 || !/[A-Za-z]/.test(text)) return;
+      const anchorNode = sel.anchorNode;
+      const el = anchorNode && (anchorNode.nodeType === 1 ? anchorNode : anchorNode.parentElement);
+      const enBox = el && el.closest ? el.closest(".quote-en-text") : null;
+      if (!enBox || !enBox.dataset.qid) return;
+      const qid = enBox.dataset.qid;
+      if (state.selectedLookup && state.selectedLookup.quoteId === qid && state.selectedLookup.term === text) {
+        return;
+      }
+      state.selectedLookup = { quoteId: qid, term: text };
+      if (state.mokusouOpen) renderMokusou();
+      else renderQuoteList();
+    }
+
+    document.addEventListener("mouseup", () => setTimeout(handleRangeSelection, 10));
+    document.addEventListener("touchend", () => setTimeout(handleRangeSelection, 80));
+
+    function handleLookupClick(e) {
+      const lookupPlay = e.target.closest(".js-lookup-play");
+      if (lookupPlay) {
+        const spoken = cleanVocabForSpeech(lookupPlay.dataset.term);
+        if (spoken) HG.Speech.play(`lookup::${spoken}`, spoken);
+        return true;
+      }
+      const lookupAdd = e.target.closest(".js-lookup-add");
+      if (lookupAdd) {
+        addSelectedWordToVocab(lookupAdd.dataset.qid, lookupAdd.dataset.term, lookupAdd);
+        return true;
+      }
+      if (e.target.closest(".js-lookup-close")) {
+        state.selectedLookup = null;
+        if (state.mokusouOpen) renderMokusou();
+        else renderQuoteList();
+        return true;
+      }
+      const wordEl = e.target.closest(".en-word");
+      if (wordEl) {
+        // 複数語をドラッグ選択中ならワンタップ処理は行わず範囲選択に任せる
+        const sel = global.getSelection ? global.getSelection() : null;
+        if (sel && !sel.isCollapsed && sel.toString().trim().includes(" ")) {
+          return true;
+        }
+        const qid = wordEl.dataset.qid;
+        const word = wordEl.dataset.word;
+        if (state.selectedLookup && state.selectedLookup.quoteId === qid && state.selectedLookup.term === word) {
+          state.selectedLookup = null;
+        } else {
+          state.selectedLookup = { quoteId: qid, term: word };
+        }
+        if (state.mokusouOpen) renderMokusou();
+        else renderQuoteList();
+        return true;
+      }
+      return false;
+    }
+
     // 名言一覧の委譲イベント
     $("quoteList").addEventListener("click", (e) => {
+      if (handleLookupClick(e)) return;
+
       const vocabPlayBtn = e.target.closest(".js-vocab-play-btn");
       if (vocabPlayBtn) {
         const vid = vocabPlayBtn.dataset.vid;
