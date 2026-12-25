@@ -21,7 +21,8 @@
       engine: "device",   // device | ai
       voiceName: "",
       aiVoice: "Kore",
-      ttsEndpoint: ""
+      ttsEndpoint: "",
+      lastBook: "『人生のロゴス』"
     },
     filterBook: "ALL",    // ALL | FAV | 著作名
     search: "",
@@ -810,9 +811,7 @@
     } else {
       $("quoteModalTitle").textContent = "名言を追加";
       $("qId").value = "";
-      const defaultBook = (state.filterBook !== "ALL" && state.filterBook !== "FAV")
-        ? state.filterBook
-        : "『葉隠』";
+      const defaultBook = state.prefs.lastBook || "『人生のロゴス』";
       populateBookSelect(defaultBook);
       $("qAuthor").value = HG.Quotes.BOOK_DEFAULT_AUTHORS[defaultBook] || `執行草舟${defaultBook}`;
       $("qJa").value = "";
@@ -1141,7 +1140,7 @@
       }
     });
 
-    // 名言追加・編集：著作選択連動
+    // 名言追加・編集：著作選択連動（選んだ本を記憶）
     $("qBookSelect").addEventListener("change", (e) => {
       const val = e.target.value;
       const customInput = $("qBookCustom");
@@ -1150,9 +1149,102 @@
         customInput.focus();
       } else {
         customInput.style.display = "none";
+        state.prefs.lastBook = val;
+        saveLocal();
         if (!$("qId").value) {
           $("qAuthor").value = HG.Quotes.BOOK_DEFAULT_AUTHORS[val] || `執行草舟${val}`;
         }
+      }
+    });
+
+    // 日本語原文の音声入力（Web Speech API: Mac Chrome / Android Chrome / iPhone Safari）
+    let recognition = null;
+    let voiceListening = false;
+    let voiceBaseText = "";
+
+    function stopVoiceInput() {
+      voiceListening = false;
+      if (recognition) {
+        try {
+          recognition.onend = null;
+          recognition.stop();
+        } catch (_) {}
+        recognition = null;
+      }
+      const btn = $("btnVoiceInput");
+      const hint = $("voiceInputHint");
+      if (btn) {
+        btn.classList.remove("btn-seal");
+        btn.textContent = "🎙 音声入力";
+      }
+      if (hint) {
+        hint.style.display = "none";
+        hint.textContent = "";
+      }
+    }
+
+    $("btnVoiceInput").addEventListener("click", () => {
+      if (voiceListening) {
+        stopVoiceInput();
+        return;
+      }
+      const SpeechRec = global.SpeechRecognition || global.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast("このブラウザでは音声入力ボタン非対応です。キーボードのマイク機能をお使いください");
+        return;
+      }
+
+      const jaEl = $("qJa");
+      voiceBaseText = jaEl.value.trim();
+      const rec = new SpeechRec();
+      rec.lang = "ja-JP";
+      rec.continuous = true;
+      rec.interimResults = true;
+      recognition = rec;
+      voiceListening = true;
+
+      const btn = $("btnVoiceInput");
+      const hint = $("voiceInputHint");
+      btn.classList.add("btn-seal");
+      btn.textContent = "■ 音声入力を停止";
+      hint.style.display = "block";
+      hint.textContent = "🎙 聞き取り中… そのまま日本語で話してください（終わったら「■ 音声入力を停止」）";
+
+      let finalTranscript = "";
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += piece;
+          } else {
+            interim += piece;
+          }
+        }
+        const prefix = voiceBaseText ? `${voiceBaseText}\n` : "";
+        jaEl.value = prefix + finalTranscript + interim;
+      };
+
+      rec.onerror = (ev) => {
+        if (ev && ev.error === "not-allowed") {
+          showToast("マイクの使用が許可されていません。ブラウザのマイク権限を許可してください");
+        } else if (ev && ev.error !== "aborted" && ev.error !== "no-speech") {
+          showToast("音声入力エラー: " + ev.error);
+        }
+        stopVoiceInput();
+      };
+
+      rec.onend = () => {
+        if (voiceListening) {
+          stopVoiceInput();
+        }
+      };
+
+      try {
+        rec.start();
+      } catch (err) {
+        showToast("音声入力を開始できませんでした");
+        stopVoiceInput();
       }
     });
 
@@ -1165,6 +1257,8 @@
         return;
       }
       const book = getSelectedBookValue();
+      state.prefs.lastBook = book;
+      stopVoiceInput();
       const author = $("qAuthor").value.trim() || HG.Quotes.BOOK_DEFAULT_AUTHORS[book] || `執行草舟${book}`;
       const btn = $("btnAiGenerate");
       const statusEl = $("aiGenStatus");
@@ -1272,6 +1366,8 @@
         return;
       }
       const book = getSelectedBookValue();
+      state.prefs.lastBook = book;
+      stopVoiceInput();
       const author = $("qAuthor").value.trim() || HG.Quotes.BOOK_DEFAULT_AUTHORS[book] || `執行草舟${book}`;
 
       let en = $("qEn").value.trim();
@@ -1438,12 +1534,16 @@
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const id = btn.dataset.closeModal;
+        if (id === "quoteModal") stopVoiceInput();
         if (id && $(id)) $(id).classList.remove("open");
       });
     });
     document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
       backdrop.addEventListener("click", (e) => {
-        if (e.target === backdrop) backdrop.classList.remove("open");
+        if (e.target === backdrop) {
+          if (backdrop.id === "quoteModal") stopVoiceInput();
+          backdrop.classList.remove("open");
+        }
       });
     });
 

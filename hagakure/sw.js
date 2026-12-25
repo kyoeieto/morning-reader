@@ -2,7 +2,7 @@
    sw.js — 葉隠（HAGAKURE）Service Worker
    同一オリジンの /hagakure/ アプリ本体のみ Network-First キャッシュ
    ========================================================= */
-const CACHE_NAME = "hagakure-v1.0.10";
+const CACHE_NAME = "hagakure-v1.0.11";
 const ASSETS = [
   "./",
   "./index.html",
